@@ -42,15 +42,15 @@
 	<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
 		<Pill>
 			<a
-				href="mailto:milescwells@pm.me"
+				href="mailto:miles@mileswells.com"
 				class="flex min-w-0 items-center gap-2 rounded-l-full py-2.5 pr-3 pl-4 text-azure hover:bg-cobalt/25 hover:text-cyan"
 			>
 				<MailIcon />
 
-				<span class="break-all">milescwells@pm.me</span>
+				<span class="break-all">miles@mileswells.com</span>
 			</a>
 
-			<CopyButton text="milescwells@pm.me" label="Copy email address" />
+			<CopyButton text="miles@mileswells.com" label="Copy email address" />
 		</Pill>
 
 		<Pill>

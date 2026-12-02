@@ -119,9 +119,7 @@ story = [
     Paragraph("Miles Wells", name),
     Paragraph("STAFF SOFTWARE ENGINEER · DURHAM, NC", tagline),
     Paragraph(
-        f'<a href="mailto:milescwells@pm.me" color="{NAVY_HEX}">milescwells@pm.me</a>'
-        "&nbsp;&nbsp;·&nbsp;&nbsp;"
-        f'<a href="https://mileswells.com" color="{NAVY_HEX}">mileswells.com</a>',
+        f'<a href="mailto:miles@mileswells.com" color="{NAVY_HEX}">miles@mileswells.com</a>',
         contact,
     ),
     Paragraph(SUMMARY, summary),
