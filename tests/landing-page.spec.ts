@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
 test('fits the screen without sideways scrolling', async ({ page }) => {
@@ -26,12 +27,56 @@ test('serves the resume as a PDF', async ({ page }) => {
 	expect((await resume.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
-test('leads to the record collection', async ({ page }) => {
-	await page.goto('/');
-	await page.getByRole('link', { name: 'Record collection' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Sweet Tunes' })).toBeVisible();
-	await page.getByRole('link', { name: 'Miles Wells' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Miles Wells' })).toBeVisible();
+test.describe('the way to the record collection and back', () => {
+	const jump = (page: Page) => page.locator('[data-record-jump]');
+	const toSweetTunes = (page: Page) => page.getByRole('link', { name: 'Record collection' });
+	const isShown = (page: Page, name: string) =>
+		expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+
+	test('jumps through a record and leaves nothing of it behind', async ({ page }) => {
+		await page.goto('/', { waitUntil: 'networkidle' });
+		await toSweetTunes(page).click();
+		await expect(jump(page)).toBeAttached();
+		await expect(jump(page)).not.toBeAttached();
+		await isShown(page, 'Sweet Tunes');
+		await page.getByRole('link', { name: 'Miles Wells' }).click();
+		await expect(jump(page)).toBeAttached();
+		await expect(jump(page)).not.toBeAttached();
+		await isShown(page, 'Miles Wells');
+		await expect(page.locator('main')).toHaveCount(1);
+	});
+
+	for (const { moment, sweetTunesPages } of [
+		{ moment: 'before the pages swap', sweetTunesPages: 0 },
+		{ moment: 'after the pages swap', sweetTunesPages: 1 }
+	]) {
+		test(`stays on the resume when Back comes ${moment}`, async ({ page }) => {
+			await page.goto('/', { waitUntil: 'networkidle' });
+			await toSweetTunes(page).click();
+			await expect(jump(page)).toBeAttached();
+			await expect(page.locator('.sweet-tunes')).toHaveCount(sweetTunesPages);
+			await page.goBack();
+			await expect(jump(page)).not.toBeAttached();
+			await isShown(page, 'Miles Wells');
+			await page.waitForTimeout(1200);
+			await expect(page).toHaveURL('/');
+			await isShown(page, 'Miles Wells');
+			await expect(page.locator('main')).toHaveCount(1);
+		});
+	}
+
+	test('changes the page at once when motion is reduced', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto('/', { waitUntil: 'networkidle' });
+		await page.evaluate(() => {
+			new MutationObserver(() => {
+				if (document.querySelector('[data-record-jump]')) document.body.dataset.hasJumped = '';
+			}).observe(document.body, { childList: true });
+		});
+		await toSweetTunes(page).click();
+		await isShown(page, 'Sweet Tunes');
+		await expect(page.locator('body')).not.toHaveAttribute('data-has-jumped');
+	});
 });
 
 test.describe('without JavaScript', () => {

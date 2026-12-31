@@ -87,6 +87,7 @@ for (const { change, linkName, moved } of [
 ]) {
 	test(`moves every album from where it stood when ${change}`, async ({ page }) => {
 		await openPageAndWaitForItsScript(page, '/music');
+		await expect(page.locator('main [data-piece^="album "]')).toHaveCount(albums.length);
 		await page.evaluate(() =>
 			Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
 		);

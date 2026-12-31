@@ -1,27 +1,8 @@
 import { prefersReducedMotion } from 'svelte/motion';
-import { browser } from '$app/environment';
-
-type Choice = 'full' | 'reduced';
-
-const STORAGE_KEY = 'sweet-tunes-motion';
-
-function readSavedChoiceIfStorageIsAllowed(): Choice | null {
-	if (!browser) return null;
-	try {
-		const saved = localStorage.getItem(STORAGE_KEY);
-		return saved === 'full' || saved === 'reduced' ? saved : null;
-	} catch {
-		return null;
-	}
-}
-
-function saveChoiceIfStorageIsAllowed(newChoice: Choice): void {
-	try {
-		localStorage.setItem(STORAGE_KEY, newChoice);
-	} catch {
-		return;
-	}
-}
+import {
+	readSavedChoiceIfStorageIsAllowed,
+	saveChoiceIfStorageIsAllowed
+} from './motion-choice.ts';
 
 let choice = $state(readSavedChoiceIfStorageIsAllowed());
 
