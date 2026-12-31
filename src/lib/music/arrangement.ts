@@ -5,9 +5,15 @@ export const LAYERS_BETWEEN_NEIGHBORS = 100;
 const MOVE_TIME = 700;
 const LONGEST_WAIT = 250;
 const FADE_TIME = 300;
+const LIFT_TIME = 380;
+const DROP_TIME = 550;
+const DROP_DELAY_SO_ROOM_IS_MADE_FIRST = 200;
+const ABOVE_THE_CRATE = '0 -45%';
+const SOLID_FROM_CRATE_TO = 0.4;
 
 type Place = {
 	element: HTMLElement;
+	parent: HTMLElement;
 	left: number;
 	top: number;
 	width: number;
@@ -21,9 +27,12 @@ type Place = {
 export type Arrangement = Map<string, Place>;
 
 const PIECES_IN_CURRENT_VIEW = '[data-piece]:not([inert] *)';
+const PIECES_THAT_STAY = '[data-piece]:not([inert], [inert] *)';
 
-export function readArrangement(main: HTMLElement): Arrangement {
-	const pieces = main.querySelectorAll<HTMLElement>(PIECES_IN_CURRENT_VIEW);
+export const readArrangement = (main: HTMLElement) => readPlaces(main, PIECES_IN_CURRENT_VIEW);
+
+function readPlaces(main: HTMLElement, selector: string): Arrangement {
+	const pieces = main.querySelectorAll<HTMLElement>(selector);
 	return new Map(
 		Array.from(pieces, (element) => {
 			const { left, top, width, height } = element.getBoundingClientRect();
@@ -32,6 +41,7 @@ export function readArrangement(main: HTMLElement): Arrangement {
 				element.dataset.piece!,
 				{
 					element,
+					parent: element.parentElement!,
 					left,
 					top,
 					width,
@@ -58,23 +68,27 @@ let moves: Animation[] = [];
 export function moveFrom(before: Arrangement, main: HTMLElement): void {
 	for (const move of moves) move.cancel();
 	moves = [];
-	const after = readArrangement(main);
+	const after = readPlaces(main, PIECES_THAT_STAY);
 	for (const { element } of after.values()) delete element.dataset.hasMovedOn;
 	for (const [piece, { element }] of before) {
 		const newElement = after.get(piece)?.element;
-		if (newElement && newElement !== element) element.dataset.hasMovedOn = '';
+		if (!newElement || newElement === element) continue;
+		if (element.inert) element.remove();
+		else element.dataset.hasMovedOn = '';
 	}
 	if (motion.isReduced) return;
 
 	const isOldViewLeaving = [...before.values()].some(({ element }) => element.closest('[inert]'));
-	const fadeInDelay = isOldViewLeaving ? MOVE_TIME * 0.6 : 0;
 	const findUntransformedPlace = createUntransformedPlaceFinder();
 	const starts = [...after].map(([piece, place]) => {
 		const old = before.get(piece);
 		return { place, old, untransformed: old && findUntransformedPlace(place.element) };
 	});
 	moves = starts.flatMap(({ place, old, untransformed }, i) => {
-		if (!old || !untransformed) return isSeen(place) ? fadeIn(place.element, fadeInDelay) : [];
+		if (!old || !untransformed) {
+			if (!isSeen(place)) return [];
+			return isOldViewLeaving ? fadeIn(place.element) : dropIn(place, i / starts.length);
+		}
 		if (isSamePlace(old, place) || isNeverSeen(old, place)) return [];
 		keepCoverInSight(old, place);
 		const timing: KeyframeAnimationOptions = {
@@ -96,11 +110,14 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 		);
 		return [move, ...changeLayerOnTheWay(old, place, timing)];
 	});
-	for (const place of before.values()) {
-		if (!place.element.isConnected && 'fadesWhenRemoved' in place.element.dataset) {
-			fadeOutWhereItStood(place, main);
-		}
-	}
+	const removed = [...before.values()].filter(
+		(place) => !place.element.isConnected && isSeen(place)
+	);
+	const taken = removed.filter(({ element }) => !after.has(element.dataset.piece!));
+	taken.forEach((place, i) => {
+		putBackWhereItStood(place, main);
+		leave(place, i / taken.length);
+	});
 }
 
 const DARKEST_SHADE_IN_FRONT = 0.3;
@@ -177,19 +194,54 @@ const isSeen = ({ left, top, width, height, opacity, isHidden }: Place) =>
 
 const isNeverSeen = (a: Place, b: Place) => !isSeen(a) && !isSeen(b);
 
-const fadeIn = (element: HTMLElement, delay: number) =>
-	element.animate([{ offset: 0, opacity: 0 }], { duration: FADE_TIME, delay, fill: 'backwards' });
+const fadeIn = (element: HTMLElement) =>
+	element.animate([{ offset: 0, opacity: 0 }], {
+		duration: FADE_TIME,
+		delay: MOVE_TIME * 0.6,
+		fill: 'backwards'
+	});
 
-function fadeOutWhereItStood({ element, left, top, width, height }: Place, main: HTMLElement) {
-	const mainRect = main.getBoundingClientRect();
+const dropIn = ({ element, opacity }: Place, turn: number) =>
+	element.animate(
+		[
+			{ offset: 0, opacity: 0, translate: ABOVE_THE_CRATE },
+			{ offset: 1 - SOLID_FROM_CRATE_TO, opacity }
+		],
+		{
+			duration: DROP_TIME,
+			delay: DROP_DELAY_SO_ROOM_IS_MADE_FIRST + turn * LONGEST_WAIT,
+			easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)',
+			fill: 'backwards'
+		}
+	);
+
+function putBackWhereItStood({ element, parent, ...place }: Place, main: HTMLElement) {
+	element.inert = true;
+	if (parent.isConnected) return parent.append(element);
+	const { left, top } = main.getBoundingClientRect();
 	Object.assign(element.style, {
 		position: 'absolute',
-		left: `${left - mainRect.left}px`,
-		top: `${top - mainRect.top}px`,
-		width: `${width}px`,
-		height: `${height}px`
+		left: `${place.left - left}px`,
+		top: `${place.top - top}px`,
+		width: `${place.width}px`,
+		height: `${place.height}px`,
+		transform: 'none'
 	});
-	element.inert = true;
 	main.append(element);
-	element.animate([{ offset: 1, opacity: 0 }], FADE_TIME).onfinish = () => element.remove();
+}
+
+function leave({ element, opacity }: Place, turn: number) {
+	const isCrate = 'fadesWhenRemoved' in element.dataset;
+	const keyframes = isCrate
+		? [{ offset: 1, opacity: 0 }]
+		: [
+				{ offset: SOLID_FROM_CRATE_TO, opacity },
+				{ offset: 1, opacity: 0, translate: ABOVE_THE_CRATE }
+			];
+	element.animate(keyframes, {
+		duration: LIFT_TIME,
+		delay: turn * LONGEST_WAIT,
+		easing: 'ease-in',
+		fill: 'forwards'
+	}).onfinish = () => element.remove();
 }
