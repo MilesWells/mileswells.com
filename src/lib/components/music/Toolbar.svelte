@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { GROUPINGS, toPath, type Address, type Grouping } from '$lib/music/browse';
@@ -25,26 +26,43 @@
 		{ name: 'Grid', layout: 'grid' }
 	] as const;
 
+	const TYPING_PAUSE = 250;
+
 	const FM_MEGAHERTZ = [88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108];
 
 	const linkTo = (changes: Partial<Address>) => resolve(toPath({ ...address, ...changes }));
 
 	const showSearchUnlessTyping = (input: HTMLInputElement) => {
-		if (document.activeElement !== input) input.value = address.search;
+		const { search } = address;
+		if (document.activeElement !== input) input.value = search;
 	};
 
+	let typingTimer: ReturnType<typeof setTimeout> | undefined;
+	const dropPendingSearch = () => clearTimeout(typingTimer);
+	onDestroy(dropPendingSearch);
+
 	function searchFor(search: string) {
-		const isFirstLetter = address.search === '';
+		dropPendingSearch();
+		if (search === address.search) return;
+		const isNewSearch = address.search === '';
 		goto(linkTo({ search }), {
-			replaceState: !isFirstLetter,
+			replaceState: !isNewSearch,
 			keepFocus: true,
 			noScroll: true
 		});
 	}
 
+	function searchAfterTypingPause() {
+		dropPendingSearch();
+		typingTimer = setTimeout(() => searchFor(searchField.value), TYPING_PAUSE);
+	}
+
 	let searchField: HTMLInputElement;
 	afterNavigate(({ type }) => {
-		if (type === 'popstate') searchField.value = address.search;
+		if (type === 'popstate') {
+			dropPendingSearch();
+			searchField.value = address.search;
+		}
 		const wasTypedBeforeScriptRan =
 			document.activeElement === searchField && searchField.value !== '';
 		if (type === 'enter' && wasTypedBeforeScriptRan) searchFor(searchField.value);
@@ -62,7 +80,8 @@
 				aria-label="Search the collection"
 				bind:this={searchField}
 				{@attach showSearchUnlessTyping}
-				oninput={(event) => searchFor(event.currentTarget.value)}
+				oninput={searchAfterTypingPause}
+				onchange={(event) => searchFor(event.currentTarget.value)}
 			/>
 
 			<span class="scale" aria-hidden="true">
