@@ -2,7 +2,7 @@
 
 @source not '../lib/music';
 @source not '../lib/components/music';
-@source not './music';
+@source not './sweet-tunes';
 @source not '../../scripts';
 @source not '../../tests';
 

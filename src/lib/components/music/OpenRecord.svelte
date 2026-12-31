@@ -47,7 +47,7 @@
 
 	onNavigate(({ to }) => {
 		const isPutBack =
-			to?.route.id === '/music' && parseAddress(to.url.searchParams).albumId !== album.id;
+			to?.route.id === '/sweet-tunes' && parseAddress(to.url.searchParams).albumId !== album.id;
 		if (!isPutBack) return;
 		const isDiscOut = stage === 'disc is out';
 		const discInSleeve = new Promise<void>((resolve) => (reportDiscInSleeve = resolve));
