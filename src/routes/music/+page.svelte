@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	import { jump } from '$lib/music/record-jump';
+	import { animatePageChangesWith } from '$lib/page-change';
+
+	animatePageChangesWith(jump);
+</script>
+
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';

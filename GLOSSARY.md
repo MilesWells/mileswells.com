@@ -12,6 +12,10 @@ _Avoid_: Home page
 The page at `/music` that shows the record collection.
 _Avoid_: Music page, gallery
 
+**Record jump**:
+The animation between the landing page and Sweet Tunes. A visitor flies through the hole of a record and out into the crates, and back the same way.
+_Avoid_: Page animation, warp
+
 ## The collection
 
 **Album**:
