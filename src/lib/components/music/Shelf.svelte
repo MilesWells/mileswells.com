@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
+	import { hasCover } from '$lib/music/albums';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
@@ -14,8 +15,13 @@
 	const COVERS_PER_CRATE = 4;
 
 	function pickCoversAcrossTheCrate(albums: Album[]): Album[] {
-		const count = Math.min(COVERS_PER_CRATE, albums.length);
-		return Array.from({ length: count }, (_, i) => albums[Math.floor((i * albums.length) / count)]);
+		const albumsWithCover = albums.filter(hasCover);
+		const choices = albumsWithCover.length > 0 ? albumsWithCover : albums;
+		const count = Math.min(COVERS_PER_CRATE, choices.length);
+		return Array.from(
+			{ length: count },
+			(_, i) => choices[Math.floor((i * choices.length) / count)]
+		);
 	}
 </script>
 
@@ -100,10 +106,13 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		[data-arrival='true'] li {
-			animation: drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
-			animation-delay: calc(var(--i) * 50ms);
+		:global(:not([data-motion='reduced'])) > :global(main) > [data-arrival='true'] li {
+			animation: drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 50ms) backwards;
 		}
+	}
+
+	:global([data-motion='full']) [data-arrival='true'] li {
+		animation: drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 50ms) backwards;
 	}
 
 	@keyframes drop {
