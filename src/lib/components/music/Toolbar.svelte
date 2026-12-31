@@ -121,8 +121,6 @@
 		/>
 
 		<div class="crate-controls" inert={!hasOpenCrate}>
-			<a href={linkTo({ crateId: null, search: '' })}>All crates</a>
-
 			<Choice
 				label="Layout"
 				options={LAYOUTS.map(({ name, layout }) => ({
@@ -248,39 +246,6 @@
 
 	.crate-controls[inert] {
 		visibility: hidden;
-	}
-
-	.crate-controls > a {
-		display: grid;
-		justify-items: center;
-		gap: 0.3rem;
-		padding-bottom: 0.2rem;
-		color: inherit;
-		line-height: 1.25;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-
-	.crate-controls > a::after {
-		content: '←' / '';
-		display: grid;
-		place-items: center;
-		width: 1.6rem;
-		height: 1.6rem;
-		border-radius: 50%;
-		background: var(--spun-metal);
-		box-shadow: var(--button-up-shadow);
-		font-size: 0.9rem;
-		font-weight: 700;
-	}
-
-	.crate-controls > a:hover::after {
-		filter: brightness(1.12);
-	}
-
-	.crate-controls > a:active::after {
-		box-shadow: var(--button-down-shadow);
-		scale: 0.9;
 	}
 
 	@media (max-width: 900px) {

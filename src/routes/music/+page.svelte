@@ -10,6 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import Breadcrumb from '$lib/components/music/Breadcrumb.svelte';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
 	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
 	import RecordBin from '$lib/components/music/RecordBin.svelte';
@@ -128,8 +129,8 @@
 >
 	<header>
 		<div class="faceplate">
-			<div class="title">
-				<a class="home" href={resolve('/')}>← Miles Wells</a>
+			<div class="title" data-has-open-crate={openCrate !== null}>
+				<Breadcrumb {address} {openCrate} />
 
 				<h1>Sweet Tunes</h1>
 
@@ -275,9 +276,11 @@
 
 	.title {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		gap: 0 1rem;
 		align-items: center;
+		font: 400 1.6rem/1.2 var(--font-script);
+		-webkit-text-stroke: 0.3px;
 	}
 
 	h1 {
@@ -286,31 +289,14 @@
 		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 	}
 
-	.home,
 	.title p {
 		margin: 0;
-		color: inherit;
-		font: 400 1.6rem/1.2 var(--font-script);
-		-webkit-text-stroke: 0.3px;
-	}
-
-	.title p {
 		text-align: right;
 		white-space: nowrap;
 	}
 
 	a {
 		color: var(--color-azure);
-	}
-
-	.home {
-		justify-self: start;
-		text-decoration: none;
-	}
-
-	.home:hover {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
 	}
 
 	main {
@@ -348,8 +334,7 @@
 			font-size: 1.2rem;
 		}
 
-		.home,
-		.title p {
+		.title {
 			font-size: 1.35rem;
 		}
 	}
@@ -371,6 +356,19 @@
 		h1 {
 			grid-area: 1 / 1 / 2 / 3;
 			justify-self: center;
+		}
+
+		.title[data-has-open-crate='true'] {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.title[data-has-open-crate='true'] h1 {
+			grid-area: auto;
+			order: -1;
+		}
+
+		.title[data-has-open-crate='true'] p {
+			display: none;
 		}
 	}
 </style>
