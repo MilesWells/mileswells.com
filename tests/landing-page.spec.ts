@@ -81,11 +81,11 @@ test.describe('the way to the record collection and back', () => {
 		letCoversLoad();
 		await expect(jump(page)).not.toBeAttached();
 		const missingCovers = await page.locator('.sweet-tunes main img').evaluateAll(
-			(covers) =>
+			(covers: HTMLImageElement[]) =>
 				covers.filter((cover) => {
 					const { left, right, top, bottom } = cover.getBoundingClientRect();
 					const isInView = right > 0 && left < innerWidth && bottom > 0 && top < innerHeight;
-					return isInView && !(cover as HTMLImageElement).complete;
+					return isInView && !cover.complete;
 				}).length
 		);
 		expect(missingCovers).toBe(0);

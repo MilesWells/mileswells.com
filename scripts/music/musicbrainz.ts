@@ -1,24 +1,44 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { z } from 'zod';
 import type { Album } from '../../src/lib/music/collection.ts';
 import { CACHE_DIR_OUTSIDE_REPO, sendRequest } from './cached-fetch.ts';
 
-export type Entity = `${'release' | 'release-group'}/${string}`;
+const Entity = z.templateLiteral([z.enum(['release', 'release-group']), '/', z.string()]);
+export type Entity = z.infer<typeof Entity>;
 
-type UrlReply = {
-	urls?: {
-		resource: string;
-		relations: { release_group?: { id: string }; release?: { id: string } }[];
-	}[];
-};
+const SavedEntities = z.record(z.string(), z.array(Entity));
+type SavedEntities = z.infer<typeof SavedEntities>;
 
-type SearchReply = {
-	'release-groups': {
-		id: string;
-		title: string;
-		'artist-credit': { name: string; artist: { name: string } }[];
-	}[];
-};
+const UrlReply = z.object({
+	urls: z
+		.array(
+			z.object({
+				resource: z.string(),
+				relations: z.array(
+					z.object({
+						release_group: z.object({ id: z.string() }).nullish(),
+						release: z.object({ id: z.string() }).nullish()
+					})
+				)
+			})
+		)
+		.default([])
+});
+
+const SearchReply = z.object({
+	'release-groups': z
+		.array(
+			z.object({
+				id: z.string(),
+				title: z.string(),
+				'artist-credit': z.array(
+					z.object({ name: z.string(), artist: z.object({ name: z.string() }) })
+				)
+			})
+		)
+		.default([])
+});
 
 const ALLOWED_REQUESTS_PER_SECOND = 1;
 const MIN_GAP_MS = (1.5 * 1000) / ALLOWED_REQUESTS_PER_SECOND;
@@ -26,14 +46,14 @@ const REPLY_WHEN_NOTHING_IS_FOUND = '{}';
 const URLS_PER_REQUEST = 100;
 const ALBUMS_PER_SEARCH = 10;
 
-async function lookUpUnsaved<Key extends string>(
+async function lookUpUnsaved(
 	cacheName: string,
-	keys: Key[],
+	keys: string[],
 	batchSize: number,
-	ask: (batch: Key[]) => Promise<Map<Key, Entity[]>>
-): Promise<Record<Key, Entity[]>> {
+	ask: (batch: string[]) => Promise<Map<string, Entity[]>>
+): Promise<SavedEntities> {
 	const file = join(CACHE_DIR_OUTSIDE_REPO, 'musicbrainz', cacheName);
-	const saved = JSON.parse(await readFile(file, 'utf8').catch(() => '{}'));
+	const saved = SavedEntities.parse(JSON.parse(await readFile(file, 'utf8').catch(() => '{}')));
 	const unknown = keys.filter((key) => !(key in saved));
 	for (let i = 0; i < unknown.length; i += batchSize) {
 		const batch = unknown.slice(i, i + batchSize);
@@ -44,18 +64,22 @@ async function lookUpUnsaved<Key extends string>(
 	return saved;
 }
 
-async function musicbrainz<Reply>(path: string, params: [string, string][]): Promise<Reply> {
+async function musicbrainz<Reply>(
+	replySchema: z.ZodType<Reply>,
+	path: string,
+	params: [string, string][]
+): Promise<Reply> {
 	const query = new URLSearchParams([...params, ['fmt', 'json']]);
 	const reply = await sendRequest({
 		url: () => `https://musicbrainz.org/ws/2/${path}?${query}`,
 		minGapMs: MIN_GAP_MS
 	});
-	return JSON.parse(reply?.toString() ?? REPLY_WHEN_NOTHING_IS_FOUND) as Reply;
+	return replySchema.parse(JSON.parse(reply?.toString() ?? REPLY_WHEN_NOTHING_IS_FOUND));
 }
 
 export const findByDiscogsUrl = (discogsUrls: string[]) =>
 	lookUpUnsaved('by-discogs-url.json', discogsUrls, URLS_PER_REQUEST, async (batch) => {
-		const { urls = [] } = await musicbrainz<UrlReply>('url', [
+		const { urls } = await musicbrainz(UrlReply, 'url', [
 			...batch.map((url): [string, string] => ['resource', url]),
 			['inc', 'release-group-rels release-rels']
 		]);
@@ -86,7 +110,7 @@ export async function findByArtistAndTitle(albums: Album[]) {
 		const query = wanted
 			.map(({ artist, title }) => `(artist:${quote(artist)} AND releasegroup:${quote(title)})`)
 			.join(' OR ');
-		const { 'release-groups': groups = [] } = await musicbrainz<SearchReply>('release-group', [
+		const { 'release-groups': groups } = await musicbrainz(SearchReply, 'release-group', [
 			['query', query],
 			['limit', '100']
 		]);

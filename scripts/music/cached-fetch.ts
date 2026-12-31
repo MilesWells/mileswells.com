@@ -48,13 +48,16 @@ async function writeInOneStep(file: string, contents: Buffer): Promise<void> {
 	await rename(`${file}.part`, file);
 }
 
+const isFileMissing = (error: unknown) =>
+	error instanceof Error && 'code' in error && error.code === 'ENOENT';
+
 export async function cachedFetch(cachePath: string, request: Request): Promise<Buffer | null> {
 	const file = join(CACHE_DIR_OUTSIDE_REPO, cachePath);
 	try {
 		const saved = await readFile(file);
 		return saved.equals(SAVED_NOT_FOUND) ? null : saved;
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+		if (!isFileMissing(error)) throw error;
 	}
 	const reply = await sendRequest(request);
 	if (reply || request.savesNotFound) await writeInOneStep(file, reply ?? SAVED_NOT_FOUND);

@@ -1,24 +1,30 @@
+import { z } from 'zod';
 import { cachedFetch } from './cached-fetch.ts';
 
-type DiscogsTrack = {
-	type_: 'track' | 'index' | 'heading';
-	position: string;
-	title: string;
-	duration: string;
-	sub_tracks?: DiscogsTrack[];
-};
+const DiscogsTrack = z.object({
+	type_: z.enum(['track', 'index', 'heading']),
+	position: z.string(),
+	title: z.string(),
+	duration: z.string(),
+	get sub_tracks() {
+		return z.array(DiscogsTrack).optional();
+	}
+});
 
-export type MasterOrRelease = {
-	year: number;
-	artists: { name: string }[];
-	styles?: string[];
-	tracklist: DiscogsTrack[];
-};
+const MasterOrRelease = z.object({
+	year: z.number(),
+	artists: z.array(z.object({ name: z.string() })),
+	styles: z.array(z.string()).optional(),
+	tracklist: z.array(DiscogsTrack)
+});
+export type MasterOrRelease = z.infer<typeof MasterOrRelease>;
 
-type CollectionPage = {
-	pagination: { pages: number };
-	releases: { basic_information: { id: number; master_id: number } }[];
-};
+const CollectionPage = z.object({
+	pagination: z.object({ pages: z.number() }),
+	releases: z.array(
+		z.object({ basic_information: z.object({ id: z.number(), master_id: z.number() }) })
+	)
+});
 
 const UNCATEGORIZED_FOLDER_ID = 1;
 
@@ -31,20 +37,25 @@ function env(name: string): string {
 	return value;
 }
 
-async function discogs<Reply>(cachePath: string, path: () => string): Promise<Reply> {
+async function discogs<Reply>(
+	replySchema: z.ZodType<Reply>,
+	cachePath: string,
+	path: () => string
+): Promise<Reply> {
 	const reply = await cachedFetch(cachePath, {
 		url: () => `https://api.discogs.com/${path()}`,
 		minGapMs: MIN_GAP_MS,
 		headers: () => ({ Authorization: `Discogs token=${env('DISCOGS_PAT')}` })
 	});
 	if (!reply) throw new Error(`Discogs has no ${cachePath}`);
-	return JSON.parse(reply.toString()) as Reply;
+	return replySchema.parse(JSON.parse(reply.toString()));
 }
 
 export async function fetchMasterIdsByReleaseId(): Promise<Map<number, number | null>> {
 	const masterIds = new Map<number, number | null>();
 	for (let page = 1, pages = 1; page <= pages; page++) {
-		const reply = await discogs<CollectionPage>(
+		const reply = await discogs(
+			CollectionPage,
 			`discogs/collection/${page}.json`,
 			() =>
 				`users/${env('DISCOGS_USERNAME')}/collection/folders/${UNCATEGORIZED_FOLDER_ID}/releases?per_page=100&page=${page}`
@@ -58,7 +69,7 @@ export async function fetchMasterIdsByReleaseId(): Promise<Map<number, number | 
 }
 
 export const fetchMaster = (masterId: number) =>
-	discogs<MasterOrRelease>(`discogs/masters/${masterId}.json`, () => `masters/${masterId}`);
+	discogs(MasterOrRelease, `discogs/masters/${masterId}.json`, () => `masters/${masterId}`);
 
 export const fetchRelease = (releaseId: number) =>
-	discogs<MasterOrRelease>(`discogs/releases/${releaseId}.json`, () => `releases/${releaseId}`);
+	discogs(MasterOrRelease, `discogs/releases/${releaseId}.json`, () => `releases/${releaseId}`);
