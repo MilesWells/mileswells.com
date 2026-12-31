@@ -164,7 +164,7 @@ export function findCrates(albums: Album[], address: Address): Crate[] {
 
 const toResultsCrate = (crates: Crate[]): Crate => ({
 	id: 'results',
-	name: 'Results',
+	name: 'Search Results',
 	albums: crates.flatMap((crate) => crate.albums)
 });
 

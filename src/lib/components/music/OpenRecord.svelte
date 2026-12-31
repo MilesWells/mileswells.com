@@ -27,7 +27,7 @@
 
 	const FORMAT_NAMES: Record<Format, string> = { vinyl: 'Vinyl', cd: 'CD' };
 	const CONTROLS_FADE_TIME = 400;
-	const TRACK_TIME = 150;
+	const TRACK_TIME = 50;
 	const LAST_STAGGERED_TRACK = 14;
 	const TRACK_STAGGER = (DISC_OUT_TIME - TRACK_TIME) / LAST_STAGGERED_TRACK;
 
