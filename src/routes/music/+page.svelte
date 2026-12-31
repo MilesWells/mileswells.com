@@ -109,7 +109,7 @@
 				<p>{summary}</p>
 			</div>
 
-			<Toolbar {address} {crates} hasOpenCrate={openCrate !== null} />
+			<Toolbar {address} hasOpenCrate={openCrate !== null} />
 		</div>
 	</header>
 

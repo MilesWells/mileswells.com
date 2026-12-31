@@ -1,16 +1,12 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { GROUPINGS, toPath, type Address, type Crate, type Grouping } from '$lib/music/browse';
+	import { GROUPINGS, toPath, type Address, type Grouping } from '$lib/music/browse';
 	import SearchIcon from '../icons/SearchIcon.svelte';
 	import Choice from './Choice.svelte';
 	import MotionSwitch from './MotionSwitch.svelte';
 
-	let {
-		address,
-		crates,
-		hasOpenCrate
-	}: { address: Address; crates: Crate[]; hasOpenCrate: boolean } = $props();
+	let { address, hasOpenCrate }: { address: Address; hasOpenCrate: boolean } = $props();
 
 	const GROUPING_NAMES: Record<Grouping, string> = {
 		genre: 'Genre',
@@ -24,11 +20,14 @@
 		{ name: 'CD', format: 'cd' }
 	] as const;
 
+	const LAYOUTS = [
+		{ name: 'Stack', layout: 'bin' },
+		{ name: 'Grid', layout: 'grid' }
+	] as const;
+
 	const FM_MEGAHERTZ = [88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108];
 
 	const linkTo = (changes: Partial<Address>) => resolve(toPath({ ...address, ...changes }));
-
-	const listedCrateId = $derived(crates.find((crate) => crate.id === address.crateId)?.id);
 
 	const showSearchUnlessTyping = (input: HTMLInputElement) => {
 		if (document.activeElement !== input) input.value = address.search;
@@ -82,21 +81,6 @@
 			}))}
 		/>
 
-		<select
-			aria-label="Crate"
-			value={listedCrateId ?? ''}
-			onchange={(event) =>
-				goto(linkTo({ crateId: event.currentTarget.value || null, search: '' }), {
-					keepFocus: true
-				})}
-		>
-			<option value="">All crates</option>
-
-			{#each crates as crate (crate.id)}
-				<option value={crate.id}>{crate.name}</option>
-			{/each}
-		</select>
-
 		<Choice
 			label="Format"
 			options={FORMATS.map(({ name, format }) => ({
@@ -117,11 +101,16 @@
 			]}
 		/>
 
-		{#if hasOpenCrate}
-			<a class="layout" href={linkTo({ layout: address.layout === 'bin' ? 'grid' : 'bin' })}>
-				{address.layout === 'bin' ? 'Lay it out' : 'Back in the crate'}
-			</a>
-		{/if}
+		<div class="layout" style:visibility={hasOpenCrate ? 'visible' : 'hidden'}>
+			<Choice
+				label="Layout"
+				options={LAYOUTS.map(({ name, layout }) => ({
+					name,
+					href: linkTo({ layout }),
+					isCurrent: layout === address.layout
+				}))}
+			/>
+		</div>
 	</search>
 
 	<MotionSwitch />
@@ -229,119 +218,8 @@
 		opacity: 1;
 	}
 
-	select {
-		width: 12rem;
-		height: 2.4rem;
-		margin-bottom: 0.1rem;
-		padding: 0 0.5rem 0 0.9rem;
-		border: 2px solid var(--dial-glass-edge);
-		border-radius: 3px;
-		background: var(--dial-glass);
-		box-shadow: var(--dial-glass-shadow);
-		color: var(--color-ice);
-		font: inherit;
-		font-size: 0.95rem;
-		text-shadow: var(--dial-text-glow);
-		cursor: pointer;
-	}
-
-	select:hover {
-		color: #fff;
-	}
-
-	option {
-		background: var(--color-space-900);
-	}
-
-	@supports (appearance: base-select) {
-		select,
-		select::picker(select) {
-			appearance: base-select;
-		}
-
-		select {
-			align-items: center;
-			overflow: hidden;
-			white-space: nowrap;
-		}
-
-		select::picker-icon {
-			content: '';
-			width: 1.5rem;
-			height: 1.5rem;
-			border-radius: 50%;
-			background:
-				linear-gradient(var(--engraving), var(--engraving)) center 2px / 2px 40% no-repeat,
-				var(--spun-metal);
-			box-shadow: var(--button-up-shadow);
-			transition: rotate 0.25s;
-		}
-
-		select:open::picker-icon {
-			rotate: 130deg;
-		}
-
-		select::picker(select) {
-			max-height: 60dvh;
-			margin-top: 6px;
-			padding: 4px;
-			border: 1px solid color-mix(in srgb, var(--color-azure) 45%, transparent);
-			border-radius: 8px;
-			background: var(--color-space-900);
-			box-shadow: 0 16px 40px rgb(0 0 0 / 0.7);
-			color: var(--color-ice);
-			font-size: 0.9rem;
-			scrollbar-color: var(--color-cobalt) transparent;
-			scrollbar-width: thin;
-		}
-
-		option {
-			padding: 0.45rem 0.7rem;
-			border-radius: 5px;
-			background: none;
-		}
-
-		option:hover,
-		option:focus-visible {
-			background: color-mix(in srgb, var(--color-cobalt) 45%, transparent);
-		}
-
-		option:checked {
-			color: var(--color-cyan);
-		}
-
-		option::checkmark {
-			color: var(--color-cyan);
-		}
-	}
-
 	.layout {
-		display: grid;
-		justify-items: center;
-		gap: 0.3rem;
 		margin-left: auto;
-		padding: 0.3rem 0.4rem 0.2rem;
-		color: inherit;
-		line-height: 1.25;
-		text-decoration: none;
-	}
-
-	.layout::after {
-		content: '';
-		width: 1.6rem;
-		height: 1.6rem;
-		border-radius: 50%;
-		background: var(--spun-metal);
-		box-shadow: var(--button-up-shadow);
-	}
-
-	.layout:hover::after {
-		filter: brightness(1.12);
-	}
-
-	.layout:active::after {
-		box-shadow: var(--button-down-shadow);
-		scale: 0.9;
 	}
 
 	.toolbar :global(> button) {
@@ -355,20 +233,6 @@
 	@media (max-width: 900px) {
 		.toolbar {
 			column-gap: 0.5rem;
-		}
-
-		select {
-			width: 7rem;
-		}
-
-		.layout {
-			max-width: 4.6rem;
-			padding-inline: 0;
-			text-align: center;
-		}
-
-		.toolbar:has(.layout) :global(> button) {
-			margin-left: auto;
 		}
 	}
 
@@ -396,10 +260,6 @@
 
 		.scale::after {
 			inset-block: -0.2rem;
-		}
-
-		select {
-			flex: 1 1 7rem;
 		}
 	}
 </style>

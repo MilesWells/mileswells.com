@@ -184,7 +184,7 @@
 	}
 
 	function flipOnKey(event: KeyboardEvent) {
-		const isElsewhere = (event.target as Element).closest?.('input, select, dialog');
+		const isElsewhere = (event.target as Element).closest?.('input, dialog');
 		const step = STEPS[event.key];
 		if (!step || isElsewhere || event.ctrlKey || event.altKey || event.metaKey) return;
 		event.preventDefault();

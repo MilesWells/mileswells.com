@@ -60,7 +60,7 @@
 	}
 
 	a[aria-current] {
-		font-weight: 700;
+		-webkit-text-stroke: 0.5px;
 	}
 
 	a[aria-current]::after {
@@ -69,7 +69,7 @@
 			var(--spun-metal);
 	}
 
-	@media (max-width: 640px) {
+	@media (max-width: 700px) {
 		a {
 			min-width: 2.9rem;
 			padding-inline: 0.2rem;
