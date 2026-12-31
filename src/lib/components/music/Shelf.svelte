@@ -5,6 +5,7 @@
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
 	import type { Album } from '$lib/music/collection';
+	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
 	let { crates, address, isArrival }: { crates: Crate[]; address: Address; isArrival: boolean } =
@@ -35,7 +36,7 @@
 								in:receiveSleeve|global={{ key: album.id, appearanceOrder: i * COVERS_PER_CRATE }}
 								out:sendSleeve|global={{ key: album.id }}
 							>
-								<Sleeve {album} sizes="(max-width: 640px) 60vw, 200px" />
+								<Sleeve {album} sizes="(max-width: 640px) 60vw, 200px"><NoteTag {album} /></Sleeve>
 							</span>
 						</span>
 					{/each}
