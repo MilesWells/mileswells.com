@@ -29,7 +29,6 @@ const SPEED_UP = 'cubic-bezier(0.5, 0, 0.9, 0.5)';
 const SLOW_DOWN = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
 
 const VEIL_OPACITY = 0.7;
-const RECEDED: Keyframe = { transform: 'scale(0.94)' };
 const HEADER_AWAY: Keyframe = { transform: 'translateY(-12px)', opacity: 0 };
 const IN_PLACE: Keyframe = { transform: 'none', opacity: 1 };
 
@@ -71,11 +70,6 @@ const isInView = (node: Element) => {
 function findTravellers(sweetTunes: HTMLElement) {
 	const crates = [...sweetTunes.querySelectorAll('[aria-label="Crates"] > li')].filter(isInView);
 	return crates.length > 0 ? crates : [sweetTunes.querySelector('main')!];
-}
-
-function centerScalingOnScreen(page: HTMLElement) {
-	const { left, top } = page.getBoundingClientRect();
-	page.style.transformOrigin = `${innerWidth / 2 - left}px ${innerHeight / 2 - top}px`;
 }
 
 const finishOwnEntrance = (page: HTMLElement) =>
@@ -163,26 +157,23 @@ type Jump = {
 	stopIfReplaced: () => void;
 };
 
-async function flyToSweetTunes({ stage, outgoing, swapPages, stopIfReplaced }: Jump) {
+async function flyToSweetTunes({ stage, swapPages, stopIfReplaced }: Jump) {
 	const { animate, flight } = stage;
 
 	stage.show(stage.veil, stage.disc);
 	drawBeforeItIsNeeded(stage.rim);
 	drawBeforeItIsNeeded(stage.tunnel);
-	centerScalingOnScreen(outgoing);
 	animate(stage.label, [{ rotate: '-160deg' }, { rotate: '200deg' }], {
 		duration: TURN_TIME,
 		iterations: Infinity
 	});
-	animate(stage.veil, [{ opacity: 0 }, { opacity: VEIL_OPACITY }], { duration: LIFT_TIME });
 	const zoom = animate(
 		stage.disc,
 		zoomFromLinkThenDrift(findLinkPlace(stage.diagonal), LIFT_TIME, LONGEST_WAIT_FOR_COVERS),
 		{ duration: LIFT_TIME + LONGEST_WAIT_FOR_COVERS }
 	);
-	await animate(outgoing, [{ transform: 'none' }, RECEDED], {
-		duration: LIFT_TIME,
-		easing: 'ease-in-out'
+	await animate(stage.veil, [{ opacity: 0 }, { opacity: VEIL_OPACITY }], {
+		duration: LIFT_TIME
 	}).finished;
 
 	const incoming = await swapPages();
@@ -257,16 +248,11 @@ async function returnToLandingPage({ stage, outgoing, swapPages }: Jump) {
 	});
 	await stage.moveHole(CLOSING_TIME, 'reverse').finished;
 
-	const incoming = await swapPages();
+	await swapPages();
 	stage.hide(stage.rim, stage.tunnel);
 	stage.show(stage.veil);
-	centerScalingOnScreen(incoming);
 	const link = findLinkPlace(stage.diagonal);
 	animate(stage.veil, [{ opacity: VEIL_OPACITY }, { opacity: 0 }], { duration: LANDING_TIME });
-	animate(incoming, [RECEDED, { transform: 'none' }], {
-		duration: LANDING_TIME,
-		easing: 'ease-in-out'
-	});
 	await animate(stage.disc, zoomFromLink(link, SPEED_WITHOUT_A_WAIT), {
 		duration: LANDING_TIME,
 		direction: 'reverse'
@@ -283,7 +269,6 @@ export function jump(navigation: OnNavigate): Promise<void> | undefined {
 		const isToSweetTunes = navigation.to?.route.id === '/music';
 		const outgoing = findPage(!isToSweetTunes);
 		const stage = createStage(isToSweetTunes ? 'forward' : 'backward');
-		const pages = [outgoing];
 		let isOver = false;
 
 		function end() {
@@ -292,7 +277,6 @@ export function jump(navigation: OnNavigate): Promise<void> | undefined {
 			leaveCurrentJump = undefined;
 			removeEventListener('popstate', dropNavigationThatBackOvertook);
 			stage.remove();
-			for (const page of pages) page.style.transformOrigin = '';
 		}
 		const dropNavigationThatBackOvertook = end;
 		leaveCurrentJump = end;
@@ -309,9 +293,7 @@ export function jump(navigation: OnNavigate): Promise<void> | undefined {
 			letNavigationContinue();
 			await navigation.complete.catch(end);
 			stopIfReplaced();
-			const incoming = findPage(isToSweetTunes);
-			pages.push(incoming);
-			return incoming;
+			return findPage(isToSweetTunes);
 		}
 
 		const play = isToSweetTunes ? flyToSweetTunes : returnToLandingPage;
