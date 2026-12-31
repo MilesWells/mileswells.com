@@ -84,17 +84,21 @@ The verdict comment lists each nit with its fix commit or its issue, and names t
 
 Every change reaches `main` through a GitHub pull request that a person reviews and merges.
 
-- Work on a branch in a worktree, never on `main`. Branch from `origin/main`.
-- Commit each verified unit on the branch. Do not commit to `main`, push `main`, or merge a pull request.
-- Push the branch and open one pull request against `main` for each reviewable change. Open it ready for review, not as a draft, unless the work is unfinished.
+Cloudflare deploys `main`, so a merge to `main` publishes the site. Work that must not go live in parts gets a feature branch, and its pull requests target that branch instead of `main`. One last pull request takes the feature branch to `main` when the work is complete. Sweet Tunes (#1) uses `feature/sweet-tunes`.
+
+In the rules below, the base branch is the feature branch when the work has one, and `main` otherwise.
+
+- Work on a branch in a worktree, never on `main` or a feature branch. Branch from the base branch on `origin`.
+- Commit each verified unit on the branch. Do not commit to or push `main` or a feature branch, and do not merge a pull request unless asked.
+- Push the branch and open one pull request against the base branch for each reviewable change. Open it ready for review, not as a draft, unless the work is unfinished.
 - Before you open it, run the checks the change touches: the ones under Validation, and the `verify` skill when it applies. The description says what changed, what you ran and its result, and what you did not check.
 - When the work has two or more pull requests that depend on each other, link all of them into one GitHub stack before you hand off. GitHub rebases the rest of a stack when a lower pull request merges, but it does not touch a pull request outside that stack, which then conflicts.
   1. Open each pull request with its description, based on the branch below it.
-  2. Run `gh stack link <bottom PR> ... <top PR>` with every pull request number, bottom first. Give it numbers, not branch names, because it pushes branches and creates missing pull requests itself. `gh extension install github/gh-stack` installs the command.
+  2. Set the bottom pull request's base before you link. GitHub refuses to change the base of a pull request in a stack. Run `gh stack link <bottom PR> ... <top PR>` with every pull request number, bottom first. Give it numbers, not branch names, because it pushes branches and creates missing pull requests itself. `gh extension install github/gh-stack` installs the command.
   3. Find the stack's number with `gh api 'repos/{owner}/{repo}/pulls/<top PR>' --jq .stack.number`, and list its pull requests with `gh api 'repos/{owner}/{repo}/stacks/<stack>' --jq '[.pull_requests[].number] | join(" ")'`. Check that it holds every one, in order, and name the stack in your final message.
   4. Add a later pull request to the same stack with `gh stack link <stack> <PR>`. Do not start a second one.
 - Fix review comments on the same branch and push again.
-- Force-pushing a pull request branch with a lease is fine, also while it is under review, such as after a rebase. Name the remote head you expect: `git push --force-with-lease=refs/heads/<branch>:<remote head> origin <branch>`. Never use a plain `--force`, and never force-push `main`.
+- Force-pushing a pull request branch with a lease is fine, also while it is under review, such as after a rebase. Name the remote head you expect: `git push --force-with-lease=refs/heads/<branch>:<remote head> origin <branch>`. Never use a plain `--force`, and never force-push `main` or a feature branch.
 - Do not deploy unless asked.
 - When the work is complete, run `pnpm tidy` to free the disk that finished work holds. It removes the worktrees and branches of merged work. Report what it kept and why.
 - After you push and open the pull request, leave your worktree with `ExitWorktree` and `action: "keep"`. That releases the session's lock on the worktree, so `pnpm tidy` can remove it once the pull request merges, without waiting for this session to end. To fix review comments later, enter it again with `EnterWorktree` and its `path`.
