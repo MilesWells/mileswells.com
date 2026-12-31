@@ -65,6 +65,32 @@ test.describe('the way to the record collection and back', () => {
 		});
 	}
 
+	test('spins the record until the covers in view are loaded', async ({ page }) => {
+		let letCoversLoad = () => {};
+		const coversMayLoad = new Promise<void>((resolve) => (letCoversLoad = resolve));
+		await page.route('**/music/covers/**', async (route) => {
+			await coversMayLoad;
+			await route.continue();
+		});
+		await page.goto('/', { waitUntil: 'networkidle' });
+		await toSweetTunes(page).click();
+		await expect(page.locator('.sweet-tunes')).toBeAttached();
+		const LONGER_THAN_THE_REST_OF_THE_JUMP = 2500;
+		await page.waitForTimeout(LONGER_THAN_THE_REST_OF_THE_JUMP);
+		await expect(jump(page)).toBeAttached();
+		letCoversLoad();
+		await expect(jump(page)).not.toBeAttached();
+		const missingCovers = await page.locator('.sweet-tunes main img').evaluateAll(
+			(covers) =>
+				covers.filter((cover) => {
+					const { left, right, top, bottom } = cover.getBoundingClientRect();
+					const isInView = right > 0 && left < innerWidth && bottom > 0 && top < innerHeight;
+					return isInView && !(cover as HTMLImageElement).complete;
+				}).length
+		);
+		expect(missingCovers).toBe(0);
+	});
+
 	test('changes the page at once when motion is reduced', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.goto('/', { waitUntil: 'networkidle' });

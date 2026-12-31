@@ -2,10 +2,21 @@ import { flushSync, mount, unmount } from 'svelte';
 import type { OnNavigate } from '@sveltejs/kit';
 import RecordJump from '../components/music/RecordJump.svelte';
 import { readSavedChoiceIfStorageIsAllowed } from './motion-choice.ts';
-import { joinZooms, openHole, zoomFromLink, zoomThroughHole, type Place } from './record-zoom.ts';
+import {
+	openHole,
+	scaleAfterDrift,
+	speedOfDrift,
+	SPEED_WITHOUT_A_WAIT,
+	zoomFromLink,
+	zoomFromLinkThenDrift,
+	zoomThroughHole,
+	type Place
+} from './record-zoom.ts';
 import { flyThroughStars, type Direction } from './star-tunnel.ts';
 
 const LIFT_TIME = 800;
+const TURN_TIME = 1320;
+const LONGEST_WAIT_FOR_COVERS = 8000;
 const DIVE_TIME = 520;
 const ARRIVAL_TIME = 800;
 const LONGEST_STAGGER = 200;
@@ -86,6 +97,15 @@ function drawBeforeItIsNeeded(node: HTMLElement) {
 }
 
 const nextFrame = () => new Promise(requestAnimationFrame);
+const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+
+async function loadWhatIsInView(page: HTMLElement) {
+	const covers = [...page.querySelectorAll('img')].filter(isInView);
+	await Promise.all([
+		document.fonts.ready,
+		...covers.map((cover) => cover.decode().catch(() => {}))
+	]);
+}
 
 async function letPagePaintUnderCover() {
 	await nextFrame();
@@ -136,24 +156,30 @@ function createStage(direction: Direction) {
 }
 
 type Stage = ReturnType<typeof createStage>;
-type Jump = { stage: Stage; outgoing: HTMLElement; swapPages: () => Promise<HTMLElement> };
+type Jump = {
+	stage: Stage;
+	outgoing: HTMLElement;
+	swapPages: () => Promise<HTMLElement>;
+	stopIfReplaced: () => void;
+};
 
-async function flyToSweetTunes({ stage, outgoing, swapPages }: Jump) {
+async function flyToSweetTunes({ stage, outgoing, swapPages, stopIfReplaced }: Jump) {
 	const { animate, flight } = stage;
-	const zoomTime = LIFT_TIME + DIVE_TIME;
 
 	stage.show(stage.veil, stage.disc);
 	drawBeforeItIsNeeded(stage.rim);
 	drawBeforeItIsNeeded(stage.tunnel);
 	centerScalingOnScreen(outgoing);
-	animate(stage.label, [{ rotate: '-160deg' }, { rotate: '200deg' }], { duration: zoomTime });
+	animate(stage.label, [{ rotate: '-160deg' }, { rotate: '200deg' }], {
+		duration: TURN_TIME,
+		iterations: Infinity
+	});
 	animate(stage.veil, [{ opacity: 0 }, { opacity: VEIL_OPACITY }], { duration: LIFT_TIME });
-	const zoom = joinZooms(
-		zoomFromLink(findLinkPlace(stage.diagonal)),
-		LIFT_TIME / zoomTime,
-		zoomThroughHole(DIVE_TIME / LIFT_TIME)
+	const zoom = animate(
+		stage.disc,
+		zoomFromLinkThenDrift(findLinkPlace(stage.diagonal), LIFT_TIME, LONGEST_WAIT_FOR_COVERS),
+		{ duration: LIFT_TIME + LONGEST_WAIT_FOR_COVERS }
 	);
-	animate(stage.disc, zoom, { duration: zoomTime });
 	await animate(outgoing, [{ transform: 'none' }, RECEDED], {
 		duration: LIFT_TIME,
 		easing: 'ease-in-out'
@@ -161,7 +187,14 @@ async function flyToSweetTunes({ stage, outgoing, swapPages }: Jump) {
 
 	const incoming = await swapPages();
 	finishOwnEntrance(incoming);
+	await Promise.race([loadWhatIsInView(incoming), pause(LONGEST_WAIT_FOR_COVERS)]);
 	await letPagePaintUnderCover();
+	stopIfReplaced();
+
+	const scale = scaleAfterDrift(Number(zoom.currentTime) - LIFT_TIME);
+	animate(stage.disc, zoomThroughHole(scale, speedOfDrift(scale, DIVE_TIME)), {
+		duration: DIVE_TIME
+	});
 	flight.changeSpeed(0.5, 1, DIVE_TIME);
 	animate(stage.glow, [{ transform: 'scale(0.2)' }, { transform: 'scale(0.5)' }], {
 		duration: DIVE_TIME
@@ -218,7 +251,7 @@ async function returnToLandingPage({ stage, outgoing, swapPages }: Jump) {
 	animate(stage.label, [{ rotate: '200deg' }, { rotate: '-60deg' }], {
 		duration: CLOSING_TIME + LANDING_TIME
 	});
-	animate(stage.disc, zoomThroughHole(CLOSING_TIME / LANDING_TIME), {
+	animate(stage.disc, zoomThroughHole(1, (SPEED_WITHOUT_A_WAIT * CLOSING_TIME) / LANDING_TIME), {
 		duration: CLOSING_TIME,
 		direction: 'reverse'
 	});
@@ -234,7 +267,7 @@ async function returnToLandingPage({ stage, outgoing, swapPages }: Jump) {
 		duration: LANDING_TIME,
 		easing: 'ease-in-out'
 	});
-	await animate(stage.disc, zoomFromLink(link), {
+	await animate(stage.disc, zoomFromLink(link, SPEED_WITHOUT_A_WAIT), {
 		duration: LANDING_TIME,
 		direction: 'reverse'
 	}).finished;
@@ -265,20 +298,24 @@ export function jump(navigation: OnNavigate): Promise<void> | undefined {
 		leaveCurrentJump = end;
 		addEventListener('popstate', dropNavigationThatBackOvertook);
 
+		function stopIfReplaced() {
+			if (isOver) throw new Error('A newer navigation replaced this one');
+		}
+
 		async function swapPages() {
 			removeEventListener('popstate', dropNavigationThatBackOvertook);
 			stage.letClicksThrough();
 			outgoing.style.display = 'none';
 			letNavigationContinue();
 			await navigation.complete.catch(end);
-			if (isOver) throw new Error('A newer navigation replaced this one');
+			stopIfReplaced();
 			const incoming = findPage(isToSweetTunes);
 			pages.push(incoming);
 			return incoming;
 		}
 
 		const play = isToSweetTunes ? flyToSweetTunes : returnToLandingPage;
-		play({ stage, outgoing, swapPages }).then(end, (error) => {
+		play({ stage, outgoing, swapPages, stopIfReplaced }).then(end, (error) => {
 			if (isOver) return;
 			end();
 			letNavigationContinue();
