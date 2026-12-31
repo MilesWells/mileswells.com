@@ -124,13 +124,13 @@ test('lays out the whole crate without moving a control', async ({ page }) => {
 		controls.evaluateAll((nodes) =>
 			nodes.map((node) => [node.textContent.trim(), node.getBoundingClientRect().toJSON()])
 		);
-	const placesInStack = await findPlaces();
+	const placesInCrate = await findPlaces();
 	await page.getByRole('link', { name: 'Grid' }).click();
 	const crate = page.getByRole('region', { name: 'Prog' });
 	const prog = albums.filter((album) => album.genreCrate === 'Prog');
 	await expect(crate.getByRole('listitem')).toHaveCount(prog.length);
-	expect(await findPlaces()).toEqual(placesInStack);
-	await page.getByRole('link', { name: 'Stack' }).click();
+	expect(await findPlaces()).toEqual(placesInCrate);
+	await page.getByRole('link', { name: 'Crate', exact: true }).click();
 	await expect(frontRecord(page)).toBeVisible();
 });
 

@@ -21,7 +21,7 @@
 	] as const;
 
 	const LAYOUTS = [
-		{ name: 'Stack', layout: 'bin' },
+		{ name: 'Crate', layout: 'bin' },
 		{ name: 'Grid', layout: 'grid' }
 	] as const;
 
