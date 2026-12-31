@@ -288,6 +288,28 @@ test('finds a record from the first page and returns to the crates', async ({ pa
 	await expect(crateLinks(page).first()).toBeVisible();
 });
 
+test('waits for a pause in typing before it searches, and lets a click overtake it', async ({
+	page
+}) => {
+	await page.clock.install({ time: 0 });
+	await openPageAndWaitForItsScript(page, '/music');
+	await page.clock.pauseAt(60_000);
+	const search = page.getByRole('searchbox');
+	await search.pressSequentially('rush');
+	await page.clock.runFor(200);
+	await expect(page).toHaveURL('/music');
+	await search.press('2');
+	await page.clock.runFor(200);
+	await expect(page).toHaveURL('/music');
+	await page.clock.runFor(100);
+	await expect(page).toHaveURL('/music?q=rush2');
+	await search.fill('rush');
+	await page.getByRole('link', { name: 'All crates' }).click();
+	await page.clock.runFor(1000);
+	await expect(page).toHaveURL('/music');
+	await expect(search).toHaveValue('');
+});
+
 test('returns from an open crate to all the crates', async ({ page }) => {
 	await page.goto('/music?crate=prog');
 	await page.getByRole('link', { name: 'All crates' }).click();
