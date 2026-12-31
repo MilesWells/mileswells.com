@@ -288,4 +288,13 @@ test.describe('the motion switch', () => {
 			await expect.poll(() => spinning(page)).toBe(!isOn);
 		});
 	}
+
+	test.describe('without JavaScript', () => {
+		test.use({ javaScriptEnabled: false });
+
+		test('is disabled', async ({ page }) => {
+			await page.goto('/music');
+			await expect(page.getByRole('switch', { name: 'Motion' })).toBeDisabled();
+		});
+	});
 });

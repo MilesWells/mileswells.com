@@ -1,11 +1,16 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { motion } from '$lib/music/motion.svelte';
+
+	let isHydrated = $state(false);
+	onMount(() => (isHydrated = true));
 </script>
 
 <button
 	type="button"
 	role="switch"
 	aria-checked={!motion.isReduced}
+	disabled={!isHydrated}
 	onclick={() => (motion.isReduced = !motion.isReduced)}
 >
 	Motion
@@ -25,6 +30,11 @@
 		font: inherit;
 		font-size: 0.9rem;
 		cursor: pointer;
+	}
+
+	button:disabled {
+		opacity: 0.5;
+		pointer-events: none;
 	}
 
 	button:hover {
