@@ -1,8 +1,16 @@
-import { cubicInOut } from 'svelte/easing';
-import { moveTime } from './motion.svelte.ts';
+import { sineInOut } from 'svelte/easing';
 import { solidCrossfade } from './solid-crossfade.ts';
 
-export const [sendSleeve, receiveSleeve] = solidCrossfade({
-	duration: (distance) => moveTime(Math.min(750, 320 + distance * 0.5)),
-	easing: cubicInOut
-});
+export const {
+	leaveCrate: takeSleeveOutOfCrate,
+	openFromCrate: openSleeveFromCrate,
+	closeToCrate: closeSleeveToCrate,
+	returnToCrate: returnSleeveToCrate
+} = solidCrossfade({ easing: sineInOut });
+
+export const {
+	leaveCrate: takeNoteOutOfCrate,
+	openFromCrate: openNoteFromCrate,
+	closeToCrate: closeNoteToCrate,
+	returnToCrate: returnNoteToCrate
+} = solidCrossfade({ easing: sineInOut });

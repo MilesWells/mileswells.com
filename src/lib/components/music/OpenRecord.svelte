@@ -1,13 +1,18 @@
 <script lang="ts">
 	import { flushSync } from 'svelte';
-	import { cubicInOut } from 'svelte/easing';
-	import { fade, fly } from 'svelte/transition';
+	import { cubicInOut, quadOut, sineInOut } from 'svelte/easing';
+	import { fade, fly, type EasingFunction } from 'svelte/transition';
 	import { onNavigate } from '$app/navigation';
 	import { parseAddress } from '$lib/music/browse';
 	import type { Album, Format } from '$lib/music/collection';
-	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
+	import {
+		closeNoteToCrate,
+		closeSleeveToCrate,
+		openNoteFromCrate,
+		openSleeveFromCrate
+	} from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
-	import { receiveNote, sendNote, toLabelLines } from '$lib/music/note';
+	import { toLabelLines } from '$lib/music/note';
 	import {
 		DISC_OUT_TIME,
 		DISC_RETURN_TIME,
@@ -21,6 +26,7 @@
 	let { album, onclose }: { album: Album; onclose: () => void } = $props();
 
 	const FORMAT_NAMES: Record<Format, string> = { vinyl: 'Vinyl', cd: 'CD' };
+	const CONTROLS_FADE_TIME = 400;
 	const TRACK_TIME = 150;
 	const LAST_STAGGERED_TRACK = 14;
 	const TRACK_STAGGER = (DISC_OUT_TIME - TRACK_TIME) / LAST_STAGGERED_TRACK;
@@ -68,10 +74,11 @@
 	const isAnotherDiscOut = (disc: Element) =>
 		disc.parentElement!.querySelector(':scope > .disc') !== disc;
 
-	const slideDisc = (disc: Element, { duration }: { duration: number }) => ({
+	type Slide = { duration: number; easing: EasingFunction };
+	const slideDisc = (disc: Element, { duration, easing }: Slide) => ({
 		delay: moveTime(isAnotherDiscOut(disc) ? DISC_RETURN_TIME : 0),
 		duration: moveTime(duration),
-		easing: cubicInOut,
+		easing,
 		css: (t: number, u: number) =>
 			`opacity: ${t === 0 ? 0 : 1}; transform: translateX(calc(${-u} * var(--way-out-of-sleeve))) rotate(${-u * 200}deg)`
 	});
@@ -88,9 +95,18 @@
 		onclose();
 	}}
 >
-	<div class="veil" transition:fade|global={{ duration: moveTime(300) }}></div>
+	<div
+		class="veil"
+		in:fade|global={{ duration: moveTime(300) }}
+		out:fade|global={{ duration: moveTime(SLEEVE_FLIGHT_TIME), easing: sineInOut }}
+	></div>
 
-	<button type="button" class="close" onclick={onclose}>Put it back</button>
+	<button
+		type="button"
+		class="close"
+		onclick={onclose}
+		out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}>Put it back</button
+	>
 
 	<div class="object">
 		{#if stage === 'disc is out'}
@@ -98,8 +114,8 @@
 				<div
 					class="disc"
 					data-format={copy.format}
-					in:slideDisc|global={{ duration: DISC_OUT_TIME }}
-					out:slideDisc|global={{ duration: DISC_RETURN_TIME }}
+					in:slideDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
+					out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
 					onoutroend={() => reportDiscInSleeve?.()}
 				>
 					<Disc {album} format={copy.format} />
@@ -109,9 +125,15 @@
 
 		<div
 			class="sleeve"
-			in:receiveSleeve|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
+			in:openSleeveFromCrate|global={{
+				key: album.id,
+				duration: moveTime(SLEEVE_FLIGHT_TIME)
+			}}
 			onintroend={() => (stage = 'disc is out')}
-			out:sendSleeve|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
+			out:closeSleeveToCrate|global={{
+				key: album.id,
+				duration: moveTime(SLEEVE_FLIGHT_TIME)
+			}}
 		>
 			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" loadsFirst />
 		</div>
@@ -120,7 +142,7 @@
 	<div class="details">
 		<div
 			in:fly|global={{ x: 40, delay: moveTime(100), duration: moveTime(450) }}
-			out:fade|global={{ duration: moveTime(200) }}
+			out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
 		>
 			<h2>{album.title}</h2>
 
@@ -145,8 +167,11 @@
 		{#if copy.note}
 			<p
 				class="note"
-				in:receiveNote|global={{ key: album.id, duration: moveTime(NOTE_LIFT_TIME) }}
-				out:sendNote|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
+				in:openNoteFromCrate|global={{ key: album.id, duration: moveTime(NOTE_LIFT_TIME) }}
+				out:closeNoteToCrate|global={{
+					key: album.id,
+					duration: moveTime(SLEEVE_FLIGHT_TIME)
+				}}
 			>
 				{#each toLabelLines(copy.note) ?? [copy.note] as line, i (i)}
 					<span>{line}</span>
@@ -162,7 +187,7 @@
 					role="region"
 					aria-label="Tracklist"
 					tabindex="0"
-					out:fade|global={{ duration: moveTime(200) }}
+					out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
 				>
 					<ol role="list">
 						{#each tracklists[album.id] as { position, title, duration }, i (i)}
@@ -210,10 +235,6 @@
 
 	dialog:not([open]) {
 		pointer-events: none;
-	}
-
-	dialog:not([open]) .close {
-		visibility: hidden;
 	}
 
 	dialog::backdrop {

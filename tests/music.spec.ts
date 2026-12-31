@@ -460,31 +460,43 @@ test.describe('an open record', () => {
 			const watchUntil = (isDone: 'disc shows' | 'dialog closes') =>
 				page.evaluate(
 					(isDone) =>
-						new Promise<{ discs: number; tracks: number; offset: number; sleeveMoves: boolean }>(
-							(resolve) => {
-								const centerOf = (element: Element) => {
-									const { left, width } = element.getBoundingClientRect();
-									return left + width / 2;
+						new Promise<{
+							discs: number;
+							tracks: number;
+							offset: number;
+							offsetSoonAfter: number;
+							sleeveMoves: boolean;
+							sleeveOpacity: string;
+						}>((resolve) => {
+							const centerOf = (element: Element) => {
+								const { left, width } = element.getBoundingClientRect();
+								return left + width / 2;
+							};
+							const look = () => {
+								const dialog = document.querySelector('dialog');
+								const sleeve = dialog?.querySelector('.object > .sleeve');
+								if (!dialog || !sleeve) return requestAnimationFrame(look);
+								const discs = dialog.querySelectorAll('.object > .disc');
+								const [disc] = discs;
+								const isDiscShown = disc && getComputedStyle(disc).opacity !== '0';
+								if (isDone === 'disc shows' ? !isDiscShown : dialog.open)
+									return requestAnimationFrame(look);
+								const readOffsetAt = (time: number) => {
+									if (!disc) return 0;
+									for (const slide of disc.getAnimations()) slide.currentTime = time;
+									return Math.abs(centerOf(disc) - centerOf(sleeve));
 								};
-								const look = () => {
-									requestAnimationFrame(look);
-									const dialog = document.querySelector('dialog');
-									const sleeve = dialog?.querySelector('.object > .sleeve');
-									if (!dialog || !sleeve) return;
-									const discs = dialog.querySelectorAll('.object > .disc');
-									const [disc] = discs;
-									const isDiscShown = disc && getComputedStyle(disc).opacity !== '0';
-									if (isDone === 'disc shows' ? !isDiscShown : dialog.open) return;
-									resolve({
-										discs: discs.length,
-										tracks: dialog.querySelectorAll('ol li').length,
-										offset: disc ? Math.abs(centerOf(disc) - centerOf(sleeve)) : 0,
-										sleeveMoves: sleeve.getAnimations().length > 0
-									});
-								};
-								look();
-							}
-						),
+								resolve({
+									discs: discs.length,
+									tracks: dialog.querySelectorAll('ol li').length,
+									offset: readOffsetAt(0),
+									offsetSoonAfter: readOffsetAt(100),
+									sleeveMoves: sleeve.getAnimations().length > 0,
+									sleeveOpacity: getComputedStyle(sleeve).opacity
+								});
+							};
+							look();
+						}),
 					isDone
 				);
 
@@ -496,10 +508,13 @@ test.describe('an open record', () => {
 			const start = await discShows;
 			expect(start.sleeveMoves).toBe(false);
 			expect(start.offset).toBeLessThan(8);
+			expect(start.offsetSoonAfter, 'the disc is in sight at once').toBeGreaterThan(20);
 			expect(start.tracks).toBeGreaterThan(0);
 			const dialogCloses = watchUntil('dialog closes');
 			await page.keyboard.press('Escape');
-			expect((await dialogCloses).discs).toBe(0);
+			const close = await dialogCloses;
+			expect(close.discs).toBe(0);
+			expect(close.sleeveOpacity, 'the record stays in sight on its way back').toBe('1');
 		});
 	}
 
