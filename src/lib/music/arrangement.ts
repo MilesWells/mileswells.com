@@ -11,6 +11,7 @@ type Place = {
 	width: number;
 	height: number;
 	opacity: number;
+	isHidden: boolean;
 	layer: string;
 	shade: string;
 };
@@ -24,11 +25,21 @@ export function readArrangement(main: HTMLElement): Arrangement {
 	return new Map(
 		Array.from(pieces, (element) => {
 			const { left, top, width, height } = element.getBoundingClientRect();
-			const { opacity, zIndex: layer } = getComputedStyle(element);
+			const { opacity, visibility, zIndex: layer } = getComputedStyle(element);
 			const { opacity: shade } = getComputedStyle(element, '::after');
 			return [
 				element.dataset.piece!,
-				{ element, left, top, width, height, opacity: Number(opacity), layer, shade }
+				{
+					element,
+					left,
+					top,
+					width,
+					height,
+					opacity: Number(opacity),
+					isHidden: visibility === 'hidden',
+					layer,
+					shade
+				}
 			];
 		})
 	);
@@ -55,7 +66,7 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 		return { place, old, untransformed: old && findUntransformedPlace(place.element) };
 	});
 	moves = starts.flatMap(({ place, old, untransformed }, i) => {
-		if (!old || !untransformed) return fadeIn(place.element, fadeInDelay);
+		if (!old || !untransformed) return isSeen(place) ? fadeIn(place.element, fadeInDelay) : [];
 		if (isSamePlace(old, place) || isNeverSeen(old, place)) return [];
 		const timing: KeyframeAnimationOptions = {
 			duration: MOVE_TIME,
@@ -69,7 +80,7 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 					offset: 0,
 					transform: toTransform(old, untransformed),
 					opacity: old.opacity,
-					visibility: 'visible'
+					...(old.isHidden || place.isHidden ? { visibility: 'visible' } : {})
 				}
 			],
 			timing
@@ -128,8 +139,13 @@ const isSamePlace = (a: Place, b: Place) =>
 	Math.abs(a.width - b.width) < 1 &&
 	a.opacity === b.opacity;
 
-const isSeen = ({ left, top, width, height, opacity }: Place) =>
-	opacity > 0 && left < innerWidth && left + width > 0 && top < innerHeight && top + height > 0;
+const isSeen = ({ left, top, width, height, opacity, isHidden }: Place) =>
+	!isHidden &&
+	opacity > 0 &&
+	left < innerWidth &&
+	left + width > 0 &&
+	top < innerHeight &&
+	top + height > 0;
 
 const isNeverSeen = (a: Place, b: Place) => !isSeen(a) && !isSeen(b);
 
