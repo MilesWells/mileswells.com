@@ -14,21 +14,19 @@
 	onclick={() => (motion.isReduced = !motion.isReduced)}
 >
 	Motion
-
-	<span></span>
 </button>
 
 <style>
 	button {
-		display: inline-flex;
-		gap: 0.5rem;
-		align-items: center;
-		padding: 0.4rem 0;
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
+		padding: 0.3rem 0.4rem 0.2rem;
 		border: 0;
 		background: none;
-		color: var(--color-ice);
+		color: inherit;
 		font: inherit;
-		font-size: 0.9rem;
+		line-height: 1.25;
 		cursor: pointer;
 	}
 
@@ -37,31 +35,29 @@
 		pointer-events: none;
 	}
 
-	button:hover {
-		color: var(--color-cyan);
-	}
-
-	span {
-		display: block;
-		width: 2.4rem;
-		padding: 2px;
-		border: 1px solid var(--color-azure);
-		border-radius: 99px;
-		background: var(--color-space-950);
-	}
-
-	span::before {
+	button::after {
 		content: '';
-		display: block;
-		width: 1rem;
-		height: 1rem;
+		width: 1.6rem;
+		height: 1.6rem;
 		border-radius: 50%;
-		background: var(--color-azure);
-		transition: translate 0.2s;
+		background: var(--spun-metal);
+		box-shadow: var(--button-up-shadow);
+		transition: scale 0.12s;
 	}
 
-	button[aria-checked='true'] span::before {
-		background: var(--color-amber);
-		translate: calc(2.4rem - 1rem - 6px) 0;
+	button:hover::after {
+		filter: brightness(1.12);
+	}
+
+	button:active::after,
+	button[aria-checked='true']::after {
+		box-shadow: var(--button-down-shadow);
+		scale: 0.9;
+	}
+
+	button[aria-checked='true']::after {
+		background:
+			var(--dial-light) center / 55% 55% no-repeat,
+			var(--spun-metal);
 	}
 </style>

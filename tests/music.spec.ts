@@ -180,13 +180,21 @@ test('keeps the front record when a filter removes others', async ({ page }) => 
 	await expect(frontRecord(page)).toHaveText('2112');
 });
 
-test('lays out the whole crate', async ({ page }) => {
+test('lays out the whole crate without moving a control', async ({ page }) => {
 	await page.goto('/music?crate=prog');
-	await page.getByRole('link', { name: 'Lay it out' }).click();
+	await expect(frontRecord(page)).toBeVisible();
+	const controls = page.getByRole('banner').getByRole('link').or(page.getByRole('switch'));
+	const findPlaces = () =>
+		controls.evaluateAll((nodes) =>
+			nodes.map((node) => [node.textContent.trim(), node.getBoundingClientRect().toJSON()])
+		);
+	const placesInCrate = await findPlaces();
+	await page.getByRole('link', { name: 'Grid' }).click();
 	const crate = page.getByRole('region', { name: 'Prog' });
 	const prog = albums.filter((album) => album.genreCrate === 'Prog');
 	await expect(crate.getByRole('listitem')).toHaveCount(prog.length);
-	await page.getByRole('link', { name: 'Back in the crate' }).click();
+	expect(await findPlaces()).toEqual(placesInCrate);
+	await page.getByRole('link', { name: 'Crate', exact: true }).click();
 	await expect(frontRecord(page)).toBeVisible();
 });
 

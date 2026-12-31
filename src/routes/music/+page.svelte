@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
-	import MotionSwitch from '$lib/components/music/MotionSwitch.svelte';
 	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
 	import RecordBin from '$lib/components/music/RecordBin.svelte';
 	import Shelf from '$lib/components/music/Shelf.svelte';
@@ -121,17 +120,17 @@
 	data-sveltekit-noscroll
 >
 	<header>
-		<div class="title">
-			<a class="home" href={resolve('/')}>← Miles Wells</a>
+		<div class="faceplate">
+			<div class="title">
+				<a class="home" href={resolve('/')}>← Miles Wells</a>
 
-			<MotionSwitch />
+				<h1>Sweet Tunes</h1>
 
-			<h1>Sweet Tunes</h1>
+				<p>{summary}</p>
+			</div>
 
-			<p>{summary}</p>
+			<Toolbar {address} hasOpenCrate={openCrate !== null} />
 		</div>
-
-		<Toolbar {address} {crates} hasOpenCrate={openCrate !== null} />
 	</header>
 
 	<main bind:this={main}>
@@ -165,9 +164,57 @@
 			format('woff2-variations');
 	}
 
+	@font-face {
+		font-family: 'Diplomata';
+		font-style: normal;
+		font-display: swap;
+		font-weight: 400;
+		src: url('@fontsource/diplomata/files/diplomata-latin-400-normal.woff2') format('woff2');
+	}
+
+	@font-face {
+		font-family: 'Pinyon Script';
+		font-style: normal;
+		font-display: swap;
+		font-weight: 400;
+		src: url('@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff2') format('woff2');
+	}
+
 	:global(:root:has(.sweet-tunes)) {
 		--font-note: 'Caveat Variable', cursive;
 		--crate-board: linear-gradient(#1b2c63, #0c1738);
+		--font-logo: 'Diplomata', var(--font-display);
+		--font-script: 'Pinyon Script', cursive;
+		--engraving: #1d1912;
+		--spun-metal: conic-gradient(
+			from 25deg,
+			#f7f4ec,
+			#a8a296 12%,
+			#e9e5da 25%,
+			#99938a 38%,
+			#f7f4ec 50%,
+			#a8a296 62%,
+			#e9e5da 75%,
+			#99938a 88%,
+			#f7f4ec
+		);
+		--button-up-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 0 0 1px #4f493d, 0 3px 4px 1px rgb(0 0 0 / 0.55);
+		--button-down-shadow: inset 0 2px 4px rgb(0 0 0 / 0.65), 0 0 0 1px #4f493d;
+		--dial-light: radial-gradient(
+			closest-side,
+			#f2fbff,
+			var(--color-cyan) 40%,
+			var(--color-cobalt) 88%,
+			transparent
+		);
+		--dial-glass:
+			linear-gradient(168deg, rgb(255 255 255 / 0.1), transparent 38%),
+			linear-gradient(#04060d, #071130);
+		--dial-glass-edge: #0b0a08;
+		--dial-glass-shadow:
+			inset 0 2px 8px #000, inset 0 0 18px rgb(47 91 234 / 0.35), 0 1px 0 rgb(255 255 255 / 0.7);
+		--dial-text-glow: 0 0 9px var(--color-azure);
 	}
 
 	:global(body:has(.sweet-tunes) .stars) {
@@ -181,38 +228,68 @@
 		overflow: clip;
 	}
 
-	.sweet-tunes[data-motion='reduced'] :global(*) {
+	.sweet-tunes[data-motion='reduced'] :global(*),
+	.sweet-tunes[data-motion='reduced'] :global(*::before),
+	.sweet-tunes[data-motion='reduced'] :global(*::after) {
 		transition: none;
 	}
 
 	header {
 		position: relative;
 		z-index: 5;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.8rem;
-		padding: 1.25rem 1.5rem;
+		padding: 0.8rem 1.4rem 0.95rem;
+		background:
+			linear-gradient(rgb(255 214 160 / 0.22), transparent 0.6rem),
+			linear-gradient(transparent calc(100% - 0.8rem), rgb(0 0 0 / 0.4)),
+			url('$lib/music/walnut.svg') #4a2d1a;
+		box-shadow: 0 10px 28px rgb(0 0 0 / 0.6);
+	}
+
+	.faceplate {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.55rem;
+		padding: 0.5rem 1rem 0.7rem;
+		border-radius: 2px;
+		background:
+			url('$lib/music/brushed-metal.svg'),
+			linear-gradient(100deg, #bcb6a9, #e4e0d5 30%, #cbc6ba 55%, #e0dbd0 78%, #b7b1a4);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.8),
+			inset 0 -1px 0 rgb(0 0 0 / 0.35),
+			0 0 0 3px #15100b,
+			0 0 0 4px rgb(255 214 160 / 0.25);
+		color: var(--engraving);
+	}
+
+	.faceplate :global(:focus-visible) {
+		outline-color: #12308f;
 	}
 
 	.title {
 		display: grid;
-		grid-template-columns: auto 1fr auto;
-		gap: 0 1.2rem;
-		align-items: baseline;
-		width: 100%;
+		grid-template-columns: 1fr auto 1fr;
+		gap: 0 1rem;
+		align-items: center;
 	}
 
 	h1 {
 		margin: 0;
-		background: linear-gradient(90deg, #fff, var(--color-ice), var(--color-amber));
-		background-clip: text;
-		color: transparent;
-		font: 700 2.2rem/1.2 var(--font-display);
+		font: 400 1.45rem/1.3 var(--font-logo);
+		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 	}
 
-	p {
-		margin: 0.2rem 0 0;
-		font-size: 0.9rem;
+	.home,
+	.title p {
+		margin: 0;
+		color: inherit;
+		font: 400 1.6rem/1.2 var(--font-script);
+		-webkit-text-stroke: 0.3px;
+	}
+
+	.title p {
+		text-align: right;
+		white-space: nowrap;
 	}
 
 	a {
@@ -220,13 +297,13 @@
 	}
 
 	.home {
-		grid-column: 1 / 3;
-		font-size: 0.9rem;
+		justify-self: start;
 		text-decoration: none;
 	}
 
 	.home:hover {
-		color: var(--color-cyan);
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
 	}
 
 	main {
@@ -241,6 +318,7 @@
 	}
 
 	.empty {
+		margin: 0;
 		padding: 4rem 1.5rem;
 		font-size: 1.1rem;
 		text-align: center;
@@ -258,19 +336,34 @@
 		}
 	}
 
-	@media (max-width: 640px) {
-		header {
-			gap: 0.7rem;
-			padding: 0.8rem 1rem;
+	@media (max-width: 900px) {
+		h1 {
+			font-size: 1.2rem;
 		}
 
+		.home,
 		.title p {
-			grid-column: 2 / 4;
-			text-align: right;
+			font-size: 1.35rem;
+		}
+	}
+
+	@media (max-width: 640px) {
+		header {
+			padding: 0.5rem 0.5rem 0.6rem;
+		}
+
+		.faceplate {
+			padding: 0.4rem 0.6rem 0.6rem;
+		}
+
+		.title {
+			grid-template-columns: auto auto;
+			justify-content: space-between;
 		}
 
 		h1 {
-			font-size: 1.6rem;
+			grid-area: 1 / 1 / 2 / 3;
+			justify-self: center;
 		}
 	}
 </style>

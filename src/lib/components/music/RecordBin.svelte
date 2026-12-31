@@ -8,6 +8,8 @@
 	import type { Album } from '$lib/music/collection';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
 	import { motion, moveTime } from '$lib/music/motion.svelte';
+	import NextIcon from '../icons/NextIcon.svelte';
+	import PreviousIcon from '../icons/PreviousIcon.svelte';
 	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -157,7 +159,7 @@
 	}
 
 	function flipOnKey(event: KeyboardEvent) {
-		const isElsewhere = (event.target as Element).closest?.('input, select, dialog');
+		const isElsewhere = (event.target as Element).closest?.('input, dialog');
 		const step = STEPS[event.key];
 		if (!step || isElsewhere || event.ctrlKey || event.altKey || event.metaKey) return;
 		event.preventDefault();
@@ -219,7 +221,9 @@
 	</div>
 
 	<div class="caption">
-		<button type="button" aria-label="Previous record" onclick={() => flipTo(front - 1)}>←</button>
+		<button type="button" aria-label="Previous record" onclick={() => flipTo(front - 1)}
+			><PreviousIcon /></button
+		>
 
 		<p aria-live="polite">
 			<b>{frontAlbum.title}</b>
@@ -227,7 +231,9 @@
 			<span>{[frontAlbum.artist, frontAlbum.originalYear].filter(Boolean).join(' · ')}</span>
 		</p>
 
-		<button type="button" aria-label="Next record" onclick={() => flipTo(front + 1)}>→</button>
+		<button type="button" aria-label="Next record" onclick={() => flipTo(front + 1)}
+			><NextIcon /></button
+		>
 	</div>
 
 	<nav aria-label="Jump to">
@@ -316,29 +322,54 @@
 	}
 
 	.caption button {
-		width: 2.75rem;
-		height: 2.75rem;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 45%, transparent);
+		display: grid;
+		place-items: center;
+		width: 2.9rem;
+		height: 2.9rem;
+		border: 0;
 		border-radius: 50%;
-		background: color-mix(in srgb, var(--color-cobalt) 18%, transparent);
+		background: var(--spun-metal);
+		box-shadow: var(--button-up-shadow);
+		color: var(--engraving);
+	}
+
+	.caption button:hover {
+		filter: brightness(1.12);
+	}
+
+	.caption button:active {
+		box-shadow: var(--button-down-shadow);
+		scale: 0.95;
 	}
 
 	nav {
 		position: relative;
 		display: flex;
-		gap: 0.4rem;
-		padding: 0.4rem 1.5rem 0.8rem;
+		gap: 3px;
+		align-items: end;
+		padding: 0.6rem 1.5rem 0;
+		border-bottom: 5px solid #1b2c63;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
 
 	nav button {
 		flex: none;
-		padding: 0.4rem 0.6rem;
+		padding: 0.45rem 0.8rem;
 		border: 0;
-		border-bottom: 2px solid transparent;
-		background: none;
+		border-radius: 7px 7px 0 0;
+		background: var(--crate-board);
+		box-shadow: inset 0 1px 0 rgb(207 232 255 / 0.28);
 		font-size: 0.9rem;
+		transition: padding 0.2s;
+	}
+
+	nav button:hover {
+		padding-bottom: 0.65rem;
+	}
+
+	nav button:focus-visible {
+		outline-offset: -3px;
 	}
 
 	nav button:first-child {
@@ -350,8 +381,10 @@
 	}
 
 	nav button[aria-current] {
-		border-color: var(--color-amber);
-		color: var(--color-amber);
+		padding-bottom: 0.75rem;
+		background: linear-gradient(#ffd0a0, var(--color-amber) 45%, #e88f3f);
+		color: var(--color-space-950);
+		font-weight: 650;
 	}
 
 	@media (max-height: 600px) {
