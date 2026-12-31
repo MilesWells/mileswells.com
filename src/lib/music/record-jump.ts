@@ -2,7 +2,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import type { OnNavigate } from '@sveltejs/kit';
 import RecordJump from '../components/music/RecordJump.svelte';
 import { readSavedChoiceIfStorageIsAllowed } from './motion-choice.ts';
-import { joinZooms, zoomFromLink, zoomThroughHole, type Place } from './record-zoom.ts';
+import { joinZooms, openHole, zoomFromLink, zoomThroughHole, type Place } from './record-zoom.ts';
 import { flyThroughStars, type Direction } from './star-tunnel.ts';
 
 const LIFT_TIME = 800;
@@ -73,6 +73,25 @@ const finishOwnEntrance = (page: HTMLElement) =>
 		.filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity)
 		.forEach((animation) => animation.finish());
 
+const show = (...nodes: HTMLElement[]) =>
+	nodes.forEach((node) => (node.style.visibility = 'visible'));
+
+const hide = (...nodes: HTMLElement[]) =>
+	nodes.forEach((node) => (node.style.visibility = 'hidden'));
+
+function drawBeforeItIsNeeded(node: HTMLElement) {
+	node.style.opacity = '0.01';
+	node.style.transform = 'scale(0.01)';
+	show(node);
+}
+
+const nextFrame = () => new Promise(requestAnimationFrame);
+
+async function letPagePaintUnderCover() {
+	await nextFrame();
+	await nextFrame();
+}
+
 function createStage(direction: Direction) {
 	const diagonal = Math.hypot(innerWidth, innerHeight) * DISC_OVERFILLS_SCREEN_BY;
 	const component = mount(RecordJump, { target: document.body, props: { diagonal } });
@@ -88,13 +107,15 @@ function createStage(direction: Direction) {
 	}
 
 	function moveHole(duration: number, playback: PlaybackDirection) {
-		const options = { duration, direction: playback, easing: SPEED_UP };
-		animate(pieces.rim, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], options);
-		return animate(
-			pieces.record,
-			[{ '--hole': '0px' }, { '--hole': `${diagonal * 0.6}px` }],
-			options
-		);
+		const options = { duration, direction: playback };
+		const { hole, viewThroughHole } = openHole();
+		const { rim, sky, tunnel } = pieces;
+		tunnel.style.opacity = '';
+		show(rim, tunnel);
+		animate(rim, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1 }], options);
+		animate(rim, hole, options);
+		animate(sky, viewThroughHole, options);
+		return animate(tunnel, hole, options);
 	}
 
 	return {
@@ -104,8 +125,8 @@ function createStage(direction: Direction) {
 		animate,
 		moveHole,
 		letClicksThrough: () => (pieces.stage.style.pointerEvents = 'none'),
-		show: (...nodes: HTMLElement[]) => nodes.forEach((node) => (node.style.visibility = 'visible')),
-		hide: (...nodes: HTMLElement[]) => nodes.forEach((node) => (node.style.visibility = 'hidden')),
+		show,
+		hide,
 		remove() {
 			flight.stop();
 			animations.forEach((animation) => animation.cancel());
@@ -121,8 +142,9 @@ async function flyToSweetTunes({ stage, outgoing, swapPages }: Jump) {
 	const { animate, flight } = stage;
 	const zoomTime = LIFT_TIME + DIVE_TIME;
 
-	stage.show(stage.veil, stage.record);
-	stage.rim.style.opacity = '0';
+	stage.show(stage.veil, stage.disc);
+	drawBeforeItIsNeeded(stage.rim);
+	drawBeforeItIsNeeded(stage.tunnel);
 	centerScalingOnScreen(outgoing);
 	animate(stage.label, [{ rotate: '-160deg' }, { rotate: '200deg' }], { duration: zoomTime });
 	animate(stage.veil, [{ opacity: 0 }, { opacity: VEIL_OPACITY }], { duration: LIFT_TIME });
@@ -138,16 +160,15 @@ async function flyToSweetTunes({ stage, outgoing, swapPages }: Jump) {
 	}).finished;
 
 	const incoming = await swapPages();
-	stage.hide(stage.veil);
-	stage.show(stage.tunnel);
+	finishOwnEntrance(incoming);
+	await letPagePaintUnderCover();
 	flight.changeSpeed(0.5, 1, DIVE_TIME);
 	animate(stage.glow, [{ transform: 'scale(0.2)' }, { transform: 'scale(0.5)' }], {
 		duration: DIVE_TIME
 	});
 	await stage.moveHole(DIVE_TIME, 'normal').finished;
 
-	stage.hide(stage.record);
-	finishOwnEntrance(incoming);
+	stage.hide(stage.veil, stage.disc, stage.rim);
 	flight.changeSpeed(1, 0, ARRIVAL_TIME);
 	animate(stage.glow, [{ opacity: 1 }, { transform: 'scale(0.05)', opacity: 0 }], {
 		duration: ARRIVAL_TIME * 0.6,
@@ -193,7 +214,7 @@ async function returnToLandingPage({ stage, outgoing, swapPages }: Jump) {
 		easing: SPEED_UP
 	}).finished;
 
-	stage.show(stage.record);
+	stage.show(stage.disc);
 	animate(stage.label, [{ rotate: '200deg' }, { rotate: '-60deg' }], {
 		duration: CLOSING_TIME + LANDING_TIME
 	});
@@ -204,7 +225,7 @@ async function returnToLandingPage({ stage, outgoing, swapPages }: Jump) {
 	await stage.moveHole(CLOSING_TIME, 'reverse').finished;
 
 	const incoming = await swapPages();
-	stage.hide(stage.tunnel);
+	stage.hide(stage.rim, stage.tunnel);
 	stage.show(stage.veil);
 	centerScalingOnScreen(incoming);
 	const link = findLinkPlace(stage.diagonal);

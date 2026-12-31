@@ -51,6 +51,20 @@ export const zoomThroughHole = (speedRatio: number): Keyframe[] =>
 		return toFrame(t, { x: 0, y: 0, scale });
 	});
 
+const HOLE_FRAMES = 80;
+const SPINDLE_HOLE = 0.01;
+const HOLE_ACCELERATION = 2.7;
+
+export function openHole(): { hole: Keyframe[]; viewThroughHole: Keyframe[] } {
+	const sizes = Array.from({ length: HOLE_FRAMES + 1 }, (_, frame) =>
+		Math.max(SPINDLE_HOLE, (frame / HOLE_FRAMES) ** HOLE_ACCELERATION)
+	);
+	return {
+		hole: sizes.map((size) => ({ transform: `scale(${size})` })),
+		viewThroughHole: sizes.map((size) => ({ transform: `scale(${1 / size})` }))
+	};
+}
+
 export function joinZooms(first: Keyframe[], firstShare: number, second: Keyframe[]): Keyframe[] {
 	const place = (frames: Keyframe[], start: number, share: number) =>
 		frames.map((frame) => ({ ...frame, offset: start + (frame.offset as number) * share }));

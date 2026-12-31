@@ -6,12 +6,12 @@
 	let tunnel: HTMLElement;
 	let glow: HTMLElement;
 	let stars: HTMLCanvasElement;
-	let record: HTMLElement;
+	let sky: HTMLElement;
 	let disc: HTMLElement;
 	let label: HTMLElement;
 	let rim: HTMLElement;
 
-	export const getPieces = () => ({ stage, veil, tunnel, glow, stars, record, disc, label, rim });
+	export const getPieces = () => ({ stage, veil, tunnel, sky, glow, stars, disc, label, rim });
 </script>
 
 <div
@@ -23,28 +23,22 @@
 >
 	<div class="veil" bind:this={veil}></div>
 
-	<div class="tunnel" bind:this={tunnel}>
-		<div class="glow" bind:this={glow}></div>
-
-		<canvas bind:this={stars}></canvas>
+	<div class="disc" bind:this={disc}>
+		<div class="label" bind:this={label}>Sweet Tunes</div>
 	</div>
 
-	<div class="record" bind:this={record}>
-		<div class="disc" bind:this={disc}>
-			<div class="label" bind:this={label}>Sweet Tunes</div>
-		</div>
+	<div class="rim" bind:this={rim}></div>
 
-		<div class="rim" bind:this={rim}></div>
+	<div class="tunnel" bind:this={tunnel}>
+		<div class="sky" bind:this={sky}>
+			<div class="glow" bind:this={glow}></div>
+
+			<canvas bind:this={stars}></canvas>
+		</div>
 	</div>
 </div>
 
 <style>
-	@property --hole {
-		syntax: '<length>';
-		inherits: true;
-		initial-value: 0px;
-	}
-
 	.stage {
 		position: fixed;
 		inset: 0 auto 0 0;
@@ -55,10 +49,7 @@
 	}
 
 	.veil,
-	.tunnel,
-	canvas,
-	.record,
-	.rim {
+	canvas {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -66,8 +57,9 @@
 	}
 
 	.veil,
-	.tunnel,
-	.record {
+	.disc,
+	.rim,
+	.tunnel {
 		visibility: hidden;
 	}
 
@@ -76,7 +68,30 @@
 	}
 
 	.tunnel {
+		--radius: calc(var(--diagonal) * 0.6);
+	}
+
+	.rim {
+		--radius: calc(var(--diagonal) * 0.9);
+	}
+
+	.rim,
+	.tunnel {
+		position: absolute;
+		inset: calc(50% - var(--radius)) calc(50vw - var(--radius));
+		border-radius: 50%;
+		will-change: transform;
+	}
+
+	.tunnel {
+		overflow: hidden;
+	}
+
+	.sky {
+		position: absolute;
+		inset: calc(50% - 50vh) calc(50% - 50vw);
 		background: radial-gradient(circle, var(--color-space-900), var(--color-space-950) 70%);
+		will-change: transform;
 	}
 
 	.glow {
@@ -91,11 +106,6 @@
 			color-mix(in srgb, var(--color-cobalt) 28%, transparent) 34%,
 			transparent 66%
 		);
-	}
-
-	.record {
-		overflow: hidden;
-		mask-image: radial-gradient(circle, transparent calc(var(--hole) - 1px), #000 var(--hole));
 	}
 
 	.disc {
@@ -144,11 +154,11 @@
 
 	.rim {
 		background: radial-gradient(
-			circle,
-			#fff var(--hole),
-			color-mix(in srgb, var(--color-cyan) 80%, transparent) calc(var(--hole) + 6px),
-			color-mix(in srgb, var(--color-cobalt) 45%, transparent) calc(var(--hole) + 60px),
-			transparent calc(var(--hole) + 190px)
+			circle closest-side,
+			#fff 66.8%,
+			color-mix(in srgb, var(--color-cyan) 80%, transparent) 67.8%,
+			color-mix(in srgb, var(--color-cobalt) 45%, transparent) 76%,
+			transparent
 		);
 	}
 </style>
