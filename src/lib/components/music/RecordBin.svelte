@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { Spring } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
+	import { SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
@@ -14,7 +15,6 @@
 
 	let { crate, address }: { crate: Crate; address: Address } = $props();
 
-	const SHUFFLE_TIME = 700;
 	const PIXELS_PER_RECORD = 70;
 	const WHEEL_PER_RECORD = 60;
 	const RECORDS_BEHIND = 9;
@@ -33,11 +33,7 @@
 
 	const linkedAlbumId = untrack(() => address.albumId);
 	let frontAlbumId = $state(linkedAlbumId);
-	let isShuffling = $state(false);
 	let stage: HTMLElement;
-
-	let haveFirstRecordsEntered = $state(false);
-	onMount(() => (haveFirstRecordsEntered = true));
 
 	const albums = $derived(crate.albums);
 	const front = $derived(
@@ -55,12 +51,8 @@
 	const springOffset = $derived(spring.current - spring.target);
 	const position = $derived(front + dragOffset + springOffset);
 
-	const visible = $derived.by(() => {
-		const first = Math.max(0, Math.ceil(position - RECORDS_FLIPPED));
-		return albums
-			.slice(first, Math.floor(position + RECORDS_BEHIND) + 1)
-			.map((album, i) => ({ album, index: first + i }));
-	});
+	const toDistance = (index: number) =>
+		Math.max(-RECORDS_FLIPPED, Math.min(RECORDS_BEHIND, index - position));
 
 	const sectionName = ({ artist, originalYear }: Album) =>
 		address.grouping === 'decade' ? String(originalYear ?? 'Year unknown') : artist;
@@ -99,23 +91,6 @@
 		moveTo(front);
 		await tick();
 		focusFrontRecord();
-	}
-
-	const albumIds = $derived(albums.map((album) => album.id).join());
-	let isFirstListOfAlbums = true;
-	$effect(() => {
-		void albumIds;
-		if (isFirstListOfAlbums) {
-			isFirstListOfAlbums = false;
-			return;
-		}
-		return slideRecordsToTheirNewPlaces();
-	});
-
-	function slideRecordsToTheirNewPlaces() {
-		isShuffling = true;
-		const timer = setTimeout(() => (isShuffling = false), SHUFFLE_TIME);
-		return () => clearTimeout(timer);
 	}
 
 	function tipBehindFront(distance: number) {
@@ -210,47 +185,39 @@
 
 <section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div
-		class="stage"
-		data-shuffling={isShuffling && !motion.isReduced}
-		bind:this={stage}
-		{@attach flipOnWheel}
-		onpointerdown={startDrag}
-	>
-		{#each visible as { album, index } (album.id)}
-			{@const distance = index - position}
+	<div class="stage" bind:this={stage} {@attach flipOnWheel} onpointerdown={startDrag}>
+		{#each albums as album, index (album.id)}
+			{@const distance = toDistance(index)}
 			{@const { transform, opacity, brightness } = tip(distance)}
 
 			<a
 				class="record"
+				data-piece="album {album.id}"
 				href={resolve(toPath({ ...address, albumId: album.id }))}
 				draggable="false"
 				style:transform
 				style:opacity
-				style:filter="brightness({brightness})"
-				style:z-index={100 - Math.round(distance * 2)}
+				style:filter={opacity === 0 ? undefined : `brightness(${brightness})`}
+				style:--sleeve-shadow={opacity === 0 ? '0 0 transparent' : undefined}
+				style:z-index={albums.length - index}
+				style:visibility={opacity === 0 ? 'hidden' : 'visible'}
 				style:pointer-events={opacity < 0.3 ? 'none' : 'auto'}
 				tabindex={index === front ? 0 : -1}
 				aria-label="{album.artist}, {album.title}"
 				onclick={(event) => openFrontRecordOrFlipTo(event, index)}
 			>
 				{#if address.albumId !== album.id}
-					<div
-						in:receiveSleeve|global={{
-							key: album.id,
-							appearanceOrder: haveFirstRecordsEntered ? undefined : index
-						}}
-						out:sendSleeve|global={{ key: album.id }}
-					>
-						<Sleeve {album} sizes="(max-width: 640px) 72vw, 430px"><NoteTag {album} /></Sleeve>
+					<div in:receiveSleeve={{ key: album.id }} out:sendSleeve={{ key: album.id }}>
+						<Sleeve
+							{album}
+							sizes={opacity === 0 ? SMALLEST_COVER_IS_ENOUGH : '(max-width: 640px) 72vw, 430px'}
+						>
+							<NoteTag {album} />
+						</Sleeve>
 					</div>
 				{/if}
 			</a>
 		{/each}
-
-		<div class="front-board">
-			<b>{crate.name}</b>
-		</div>
 	</div>
 
 	<div class="caption">
@@ -329,37 +296,6 @@
 		cursor: inherit;
 		transform-origin: 50% 100%;
 		will-change: transform;
-	}
-
-	[data-shuffling='true'] .record {
-		transition:
-			transform 0.65s cubic-bezier(0.3, 1.2, 0.4, 1),
-			opacity 0.4s;
-	}
-
-	.front-board {
-		z-index: 300;
-		display: grid;
-		grid-area: 1 / 1;
-		place-items: center;
-		width: calc(var(--record) * 1.22);
-		height: 74px;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 50%, transparent);
-		border-bottom-width: 4px;
-		border-radius: 6px;
-		background: var(--crate-board);
-		box-shadow:
-			0 -14px 30px rgb(4 8 22 / 0.65),
-			0 24px 50px color-mix(in srgb, var(--color-cobalt) 28%, transparent);
-		pointer-events: none;
-	}
-
-	.front-board b {
-		padding: 0.25rem 1.3rem;
-		border-radius: 3px;
-		background: var(--color-amber);
-		color: var(--color-space-950);
-		font: 700 1.05rem var(--font-display);
 	}
 
 	.caption {

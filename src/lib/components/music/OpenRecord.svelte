@@ -1,13 +1,19 @@
 <script lang="ts">
 	import { flushSync } from 'svelte';
-	import { cubicOut } from 'svelte/easing';
+	import { cubicInOut } from 'svelte/easing';
 	import { fade, fly } from 'svelte/transition';
-	import { beforeNavigate } from '$app/navigation';
+	import { onNavigate } from '$app/navigation';
+	import { parseAddress } from '$lib/music/browse';
 	import type { Album, Format } from '$lib/music/collection';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
 	import { receiveNote, sendNote, toLabelLines } from '$lib/music/note';
-	import { CLOSE_TIME, OPEN_TIME } from '$lib/music/record-times';
+	import {
+		DISC_OUT_TIME,
+		DISC_RETURN_TIME,
+		NOTE_LIFT_TIME,
+		SLEEVE_FLIGHT_TIME
+	} from '$lib/music/record-times';
 	import { loadTracklists } from '$lib/music/tracklists';
 	import Disc from './Disc.svelte';
 	import Sleeve from './Sleeve.svelte';
@@ -15,11 +21,9 @@
 	let { album, onclose }: { album: Album; onclose: () => void } = $props();
 
 	const FORMAT_NAMES: Record<Format, string> = { vinyl: 'Vinyl', cd: 'CD' };
-	const DISC_DELAY = 450;
-	const TRACK_DELAY = 480;
-	const TRACK_TIME = 350;
+	const TRACK_TIME = 150;
 	const LAST_STAGGERED_TRACK = 14;
-	const TRACK_STAGGER = (OPEN_TIME - TRACK_DELAY - TRACK_TIME) / LAST_STAGGERED_TRACK;
+	const TRACK_STAGGER = (DISC_OUT_TIME - TRACK_TIME) / LAST_STAGGERED_TRACK;
 
 	const notedCopyIndex = $derived(
 		Math.max(
@@ -30,23 +34,46 @@
 	let copyIndex = $derived(notedCopyIndex);
 	const copy = $derived(album.copies[copyIndex]);
 
-	const showNoteSoItCanFlyBack = () => flushSync(() => (copyIndex = notedCopyIndex));
-	beforeNavigate(showNoteSoItCanFlyBack);
+	type Stage = 'sleeve flies' | 'disc is out' | 'disc returns';
+	let stage = $state<Stage>('sleeve flies');
+
+	let reportDiscInSleeve: (() => void) | undefined;
+
+	onNavigate(({ to }) => {
+		const isPutBack =
+			to?.route.id === '/music' && parseAddress(to.url.searchParams).albumId !== album.id;
+		if (!isPutBack) return;
+		const isDiscOut = stage === 'disc is out';
+		const discInSleeve = new Promise<void>((resolve) => (reportDiscInSleeve = resolve));
+		flushSync(() => {
+			if (isDiscOut) stage = 'disc returns';
+			showNoteSoItCanFlyBack();
+		});
+		if (isDiscOut) return discInSleeve;
+	});
+
+	const showNoteSoItCanFlyBack = () => (copyIndex = notedCopyIndex);
 
 	type DialogEvent = Event & { currentTarget: HTMLDialogElement };
 	const openEvenWhileStillClosing = (event: DialogEvent) => event.currentTarget.showModal();
-	const freePageWhileRecordFliesBack = (event: DialogEvent) => event.currentTarget.close();
+	const freePageWhileRecordFliesBack = (event: DialogEvent) => {
+		event.currentTarget.close();
+		stage = 'sleeve flies';
+	};
 
 	const keepOnPageWhilePartsMove = (_node: Element, { duration }: { duration: number }) => ({
 		duration
 	});
 
-	const slideOut = (_node: Element, { delay, duration }: { delay: number; duration: number }) => ({
-		delay: moveTime(delay),
+	const isAnotherDiscOut = (disc: Element) =>
+		disc.parentElement!.querySelector(':scope > .disc') !== disc;
+
+	const slideDisc = (disc: Element, { duration }: { duration: number }) => ({
+		delay: moveTime(isAnotherDiscOut(disc) ? DISC_RETURN_TIME : 0),
 		duration: moveTime(duration),
-		easing: cubicOut,
+		easing: cubicInOut,
 		css: (t: number, u: number) =>
-			`opacity: ${Math.min(1, t * 5)}; transform: translateX(${-u * 52}%) rotate(${-u * 200}deg)`
+			`opacity: ${t === 0 ? 0 : 1}; transform: translateX(calc(${-u} * var(--way-out-of-sleeve))) rotate(${-u * 200}deg)`
 	});
 </script>
 
@@ -54,7 +81,7 @@
 	aria-label="{album.title} by {album.artist}"
 	in:keepOnPageWhilePartsMove|global={{ duration: 1 }}
 	onintrostart={openEvenWhileStillClosing}
-	out:keepOnPageWhilePartsMove|global={{ duration: moveTime(CLOSE_TIME) }}
+	out:keepOnPageWhilePartsMove|global={{ duration: moveTime(SLEEVE_FLIGHT_TIME) }}
 	onoutrostart={freePageWhileRecordFliesBack}
 	oncancel={(event) => {
 		event.preventDefault();
@@ -66,21 +93,25 @@
 	<button type="button" class="close" onclick={onclose}>Put it back</button>
 
 	<div class="object">
-		{#key copyIndex}
-			<div
-				class="disc"
-				data-format={copy.format}
-				in:slideOut|global={{ delay: DISC_DELAY, duration: OPEN_TIME - DISC_DELAY }}
-				out:fade|global={{ duration: moveTime(200) }}
-			>
-				<Disc {album} format={copy.format} />
-			</div>
-		{/key}
+		{#if stage === 'disc is out'}
+			{#key copyIndex}
+				<div
+					class="disc"
+					data-format={copy.format}
+					in:slideDisc|global={{ duration: DISC_OUT_TIME }}
+					out:slideDisc|global={{ duration: DISC_RETURN_TIME }}
+					onoutroend={() => reportDiscInSleeve?.()}
+				>
+					<Disc {album} format={copy.format} />
+				</div>
+			{/key}
+		{/if}
 
 		<div
 			class="sleeve"
-			in:receiveSleeve|global={{ key: album.id, duration: moveTime(CLOSE_TIME) }}
-			out:sendSleeve|global={{ key: album.id, duration: moveTime(CLOSE_TIME) }}
+			in:receiveSleeve|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
+			onintroend={() => (stage = 'disc is out')}
+			out:sendSleeve|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
 		>
 			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" />
 		</div>
@@ -88,7 +119,7 @@
 
 	<div class="details">
 		<div
-			in:fly|global={{ x: 40, delay: moveTime(350), duration: moveTime(450) }}
+			in:fly|global={{ x: 40, delay: moveTime(100), duration: moveTime(450) }}
 			out:fade|global={{ duration: moveTime(200) }}
 		>
 			<h2>{album.title}</h2>
@@ -114,8 +145,8 @@
 		{#if copy.note}
 			<p
 				class="note"
-				in:receiveNote|global={{ key: album.id, duration: moveTime(OPEN_TIME) }}
-				out:sendNote|global={{ key: album.id, duration: moveTime(CLOSE_TIME) }}
+				in:receiveNote|global={{ key: album.id, duration: moveTime(NOTE_LIFT_TIME) }}
+				out:sendNote|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
 			>
 				{#each toLabelLines(copy.note) ?? [copy.note] as line, i (i)}
 					<span>{line}</span>
@@ -123,34 +154,36 @@
 			</p>
 		{/if}
 
-		{#await loadTracklists() then tracklists}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div
-				class="tracks"
-				role="region"
-				aria-label="Tracklist"
-				tabindex="0"
-				out:fade|global={{ duration: moveTime(200) }}
-			>
-				<ol role="list">
-					{#each tracklists[album.id] as { position, title, duration }, i (i)}
-						<li
-							in:fly|global={{
-								x: 24,
-								delay: moveTime(TRACK_DELAY + Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER),
-								duration: moveTime(TRACK_TIME)
-							}}
-						>
-							<span>{position}</span>
+		{#if stage !== 'sleeve flies'}
+			{#await loadTracklists() then tracklists}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="tracks"
+					role="region"
+					aria-label="Tracklist"
+					tabindex="0"
+					out:fade|global={{ duration: moveTime(200) }}
+				>
+					<ol role="list">
+						{#each tracklists[album.id] as { position, title, duration }, i (i)}
+							<li
+								in:fly|global={{
+									x: 24,
+									delay: moveTime(Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER),
+									duration: moveTime(TRACK_TIME)
+								}}
+							>
+								<span>{position}</span>
 
-							{title}
+								{title}
 
-							<time>{duration}</time>
-						</li>
-					{/each}
-				</ol>
-			</div>
-		{/await}
+								<time>{duration}</time>
+							</li>
+						{/each}
+					</ol>
+				</div>
+			{/await}
+		{/if}
 	</div>
 </dialog>
 
@@ -235,6 +268,7 @@
 	}
 
 	.disc {
+		--way-out-of-sleeve: calc(50 / 96 * 100%);
 		position: absolute;
 		top: 2%;
 		left: 52%;
@@ -242,6 +276,7 @@
 	}
 
 	.disc[data-format='cd'] {
+		--way-out-of-sleeve: calc(51 / 78 * 100%);
 		top: 11%;
 		left: 62%;
 		width: 78%;

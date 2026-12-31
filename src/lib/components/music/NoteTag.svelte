@@ -2,7 +2,7 @@
 	import type { Album } from '$lib/music/collection';
 	import { moveTime } from '$lib/music/motion.svelte';
 	import { receiveNote, sendNote, toLabelLines } from '$lib/music/note';
-	import { CLOSE_TIME, OPEN_TIME } from '$lib/music/record-times';
+	import { NOTE_LIFT_TIME, SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
 
 	let { album }: { album: Album } = $props();
 
@@ -11,8 +11,8 @@
 
 {#if note}
 	<span
-		in:receiveNote|global={{ key: album.id, duration: moveTime(CLOSE_TIME) }}
-		out:sendNote|global={{ key: album.id, duration: moveTime(OPEN_TIME) }}
+		in:receiveNote|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
+		out:sendNote|global={{ key: album.id, duration: moveTime(NOTE_LIFT_TIME) }}
 	>
 		{#each toLabelLines(note) ?? ['story inside'] as line, i (i)}
 			<b>{line}</b>

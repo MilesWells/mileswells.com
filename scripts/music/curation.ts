@@ -253,3 +253,71 @@ export const TRACK_TITLES_BY_RELEASE_ID_AND_POSITION: Record<number, Record<stri
 export const NOTES_BY_RELEASE_ID: Record<number, string> = {
 	13127583: 'Signed by Nigel Olsson.'
 };
+
+export const FILING_NAMES_OF_PEOPLE: Record<string, string> = {
+	'Duane Allman': 'Allman, Duane',
+	'Klaus Badelt': 'Badelt, Klaus',
+	'George Benson': 'Benson, George',
+	'Chuck Berry': 'Berry, Chuck',
+	'David Bowie': 'Bowie, David',
+	'Jimmy Buffett': 'Buffett, Jimmy',
+	'Johnny Cash': 'Cash, Johnny',
+	'Stanley Clarke': 'Clarke, Stanley',
+	'George Clinton': 'Clinton, George',
+	'Rita Coolidge': 'Coolidge, Rita',
+	'Alice Cooper': 'Cooper, Alice',
+	'Chick Corea': 'Corea, Chick',
+	'James Cotton': 'Cotton, James',
+	'The James Cotton Band': 'Cotton, James, Band',
+	'The James Cotton Blues Band': 'Cotton, James, Blues Band',
+	'Papa John Creach': 'Creach, Papa John',
+	'Neil Diamond': 'Diamond, Neil',
+	'Bob Dylan': 'Dylan, Bob',
+	'Gloria Estefan': 'Estefan, Gloria',
+	'Peter Frampton': 'Frampton, Peter',
+	'Marvin Gaye': 'Gaye, Marvin',
+	'Herbie Hancock': 'Hancock, Herbie',
+	'Jimi Hendrix': 'Hendrix, Jimi',
+	'The Jimi Hendrix Experience': 'Hendrix, Jimi, Experience',
+	'Richard "Groove" Holmes': 'Holmes, Richard "Groove"',
+	'Michael Jackson': 'Jackson, Michael',
+	'Billy Joel': 'Joel, Billy',
+	'Elton John': 'John, Elton',
+	'Eric Johnson': 'Johnson, Eric',
+	'The Jonah Jones Quartet': 'Jones, Jonah, Quartet',
+	'Quincy Jones': 'Jones, Quincy',
+	'Janis Joplin': 'Joplin, Janis',
+	"Israel Kamakawiwo'ole": "Kamakawiwo'ole, Israel",
+	'Chuck Mangione': 'Mangione, Chuck',
+	'Bob Marley & The Wailers': 'Marley, Bob & The Wailers',
+	'Christine McVie': 'McVie, Christine',
+	'Steve Miller Band': 'Miller, Steve, Band',
+	'Joni Mitchell': 'Mitchell, Joni',
+	'Stevie Nicks': 'Nicks, Stevie',
+	'Nigel Olsson': 'Olsson, Nigel',
+	'Ozzy Osbourne': 'Osbourne, Ozzy',
+	'Dolly Parton': 'Parton, Dolly',
+	'Iggy Pop': 'Pop, Iggy',
+	'Jim Reeves': 'Reeves, Jim',
+	'Lee Ritenour': 'Ritenour, Lee',
+	'Linda Ronstadt': 'Ronstadt, Linda',
+	'Cat Stevens': 'Stevens, Cat',
+	'Rod Stewart': 'Stewart, Rod',
+	'Masayoshi Takanaka': 'Takanaka, Masayoshi',
+	'Pete Townshend': 'Townshend, Pete',
+	'Stevie Ray Vaughan & Double Trouble': 'Vaughan, Stevie Ray & Double Trouble',
+	'Tom Waits': 'Waits, Tom',
+	'Steve Winwood': 'Winwood, Steve',
+	'Stevie Wonder': 'Wonder, Stevie',
+	'Jonathan Young': 'Young, Jonathan',
+	'Neil Young': 'Young, Neil',
+	'Frank Zappa': 'Zappa, Frank'
+};
+
+export const ORIGINAL_YEARS_BY_RELEASE_ID: Record<number, number> = {
+	3197299: 1993
+};
+
+export const PRESSING_YEARS_BY_RELEASE_ID: Record<number, number> = {
+	3197299: 1994
+};

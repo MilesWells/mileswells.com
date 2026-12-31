@@ -101,7 +101,9 @@
 			]}
 		/>
 
-		<div class="layout" style:visibility={hasOpenCrate ? 'visible' : 'hidden'}>
+		<div class="crate-controls" inert={!hasOpenCrate}>
+			<a href={linkTo({ crateId: null, search: '' })}>All crates</a>
+
 			<Choice
 				label="Layout"
 				options={LAYOUTS.map(({ name, layout }) => ({
@@ -218,30 +220,68 @@
 		opacity: 1;
 	}
 
-	.layout {
+	.crate-controls {
+		display: flex;
+		gap: 0.6rem;
+		align-items: end;
 		margin-left: auto;
 	}
 
-	.toolbar :global(> button) {
-		margin-left: auto;
+	.crate-controls[inert] {
+		visibility: hidden;
 	}
 
-	.toolbar:has(.layout) :global(> button) {
-		margin-left: 0;
+	.crate-controls > a {
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
+		padding-bottom: 0.2rem;
+		color: inherit;
+		line-height: 1.25;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.crate-controls > a::after {
+		content: '←' / '';
+		display: grid;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		border-radius: 50%;
+		background: var(--spun-metal);
+		box-shadow: var(--button-up-shadow);
+		font-size: 0.9rem;
+		font-weight: 700;
+	}
+
+	.crate-controls > a:hover::after {
+		filter: brightness(1.12);
+	}
+
+	.crate-controls > a:active::after {
+		box-shadow: var(--button-down-shadow);
+		scale: 0.9;
 	}
 
 	@media (max-width: 900px) {
 		.toolbar {
-			column-gap: 0.5rem;
+			column-gap: 0.4rem;
+		}
+
+		.crate-controls {
+			gap: 0.4rem;
 		}
 	}
 
-	@media (max-width: 640px) {
+	@media (max-width: 700px) {
 		.toolbar {
 			gap: 0.4rem 0.3rem;
 			font-size: 0.75rem;
 		}
+	}
 
+	@media (max-width: 640px) {
 		.dial {
 			height: 3.1rem;
 			padding: 0 0.8rem 0.7rem;
