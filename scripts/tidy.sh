@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# Remove the worktrees and branches that finished work leaves behind. Run it when a task is done; it is safe to run at any time.
-#
-#   pnpm tidy            prune
-#   pnpm tidy:dry-run    print what it would prune
-#
-# It removes:
-#   - each worktree under .claude/worktrees whose branch is in origin/main or whose pull request is merged,
-#     and that branch. It keeps a worktree with uncommitted changes, and one without a merged pull request
-#     that was used in the last day, since a session may have just made it. It unlocks a worktree whose lock a Claude
-#     session left behind once that session's process has exited, and keeps any other locked worktree.
-#   - each other local branch, except main, that is in origin/main or whose pull request is merged.
-# It never touches a branch with work that is not merged, or the worktree it runs in.
 set -euo pipefail
 
 DRY=
@@ -26,15 +14,29 @@ run() {
 
 git fetch --prune --quiet origin
 
-# A branch is finished when its tip is in origin/main, when origin/main has every commit of it in some form
-# (a rebase or squash), or when GitHub merged its pull request.
-finished() {
-  local b=$1 commits
-  git merge-base --is-ancestor "$b" origin/main && return 0
-  # Not a pipe into grep -q: that exits at the first match, and the SIGPIPE it gives git cherry on a long list fails the
-  # pipeline under pipefail, which would read as no unmerged commit.
-  commits=$(git cherry origin/main "$b") && ! grep -q '^+' <<<"$commits" && return 0
-  [[ $(gh pr list --state merged --head "$b" --json number --jq length 2>/dev/null || echo 0) -gt 0 ]]
+is_in_main() {
+  git merge-base --is-ancestor "$1" origin/main
+}
+
+is_in_main_as_a_rebase_or_squash() {
+  local commits
+  commits=$(git cherry origin/main "$1") && ! grep -q '^+' <<<"$commits"
+}
+
+has_merged_pull_request() {
+  [[ $(gh pr list --state merged --head "$1" --json number --jq length 2>/dev/null || echo 0) -gt 0 ]]
+}
+
+is_finished() {
+  is_in_main "$1" || is_in_main_as_a_rebase_or_squash "$1" || has_merged_pull_request "$1"
+}
+
+was_used_in_the_last_day() {
+  [[ -n $(find "$(git -C "$1" rev-parse --absolute-git-dir)/logs/HEAD" -mmin -1440 2>/dev/null) ]]
+}
+
+process_start_ticks() {
+  sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20
 }
 
 declare -A IN_WORKTREE
@@ -42,14 +44,11 @@ while IFS=$'\t' read -r path branch lock; do
   IN_WORKTREE[$branch]=1
   [[ $path == "$ROOT" || $path == "$HERE" || $path != "$ROOT/.claude/worktrees/"* ]] && continue
   if [[ $branch == "(detached)" ]]; then
-    git merge-base --is-ancestor "$(git -C "$path" rev-parse HEAD)" origin/main || continue
+    is_in_main "$(git -C "$path" rev-parse HEAD)" || continue
   else
-    finished "$branch" || continue
+    is_finished "$branch" || continue
   fi
-  # A worktree another session just made from origin/main looks finished too, so leave one touched in the last day
-  # unless its pull request merged.
-  if [[ -z $(gh pr list --state merged --head "$branch" --json number --jq '.[]' 2>/dev/null) ]] &&
-    [[ -n $(find "$(git -C "$path" rev-parse --absolute-git-dir)/logs/HEAD" -mmin -1440 2>/dev/null) ]]; then
+  if ! has_merged_pull_request "$branch" && was_used_in_the_last_day "$path"; then
     echo "keep $path: no merged pull request and used in the last day"
     continue
   fi
@@ -57,14 +56,13 @@ while IFS=$'\t' read -r path branch lock; do
     echo "keep $path: uncommitted changes"
     continue
   fi
-  # Claude Code locks the worktree a session enters, with the reason "claude session <name> (pid <pid> start <ticks>)",
-  # and leaves the lock when the session ends without removing it. Such a lock is stale once that process is gone.
   if [[ -n $lock ]]; then
     if [[ ! $lock =~ ^claude\ session\ .*\(pid\ ([0-9]+)\ start\ ([0-9]+)\)$ ]]; then
       echo "keep $path: locked ($lock)"
       continue
     fi
-    if [[ $(sed 's/.*) //' "/proc/${BASH_REMATCH[1]}/stat" 2>/dev/null | cut -d' ' -f20) == "${BASH_REMATCH[2]}" ]]; then
+    session_pid=${BASH_REMATCH[1]} session_start_ticks=${BASH_REMATCH[2]}
+    if [[ $(process_start_ticks "$session_pid") == "$session_start_ticks" ]]; then
       echo "keep $path: in use by a running Claude session"
       continue
     fi
@@ -85,7 +83,7 @@ run git worktree prune
 
 for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do
   [[ $b == main || -n ${IN_WORKTREE[$b]:-} ]] && continue
-  finished "$b" || continue
+  is_finished "$b" || continue
   echo "branch $b"
   run git branch -D "$b" >/dev/null
 done
