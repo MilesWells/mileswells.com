@@ -21,8 +21,11 @@ const keepMusicOnlySvelteOffTheLandingPage: BuildOptions = {
 	}
 };
 
+const OTHER_WORKTREES = `${import.meta.dirname}/.claude/worktrees/**`;
+
 export default defineConfig({
 	build: keepMusicOnlySvelteOffTheLandingPage,
+	server: { watch: { ignored: [OTHER_WORKTREES] } },
 	plugins: [
 		tailwindcss(),
 		sveltekit({
