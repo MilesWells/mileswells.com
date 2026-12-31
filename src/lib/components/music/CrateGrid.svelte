@@ -2,8 +2,9 @@
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
-	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
+	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
+	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
 	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -20,7 +21,16 @@
 				>
 					<div class="sleeve" data-piece="album {album.id}">
 						{#if address.albumId !== album.id}
-							<div in:receiveSleeve={{ key: album.id }} out:sendSleeve={{ key: album.id }}>
+							<div
+								in:returnSleeveToCrate={{
+									key: album.id,
+									duration: moveTime(SLEEVE_FLIGHT_TIME)
+								}}
+								out:takeSleeveOutOfCrate={{
+									key: album.id,
+									duration: moveTime(SLEEVE_FLIGHT_TIME)
+								}}
+							>
 								<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px"><NoteTag {album} /></Sleeve>
 							</div>
 						{/if}

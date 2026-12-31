@@ -7,8 +7,9 @@
 	import { LAYERS_BETWEEN_NEIGHBORS } from '$lib/music/arrangement';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
-	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
+	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { motion, moveTime } from '$lib/music/motion.svelte';
+	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
 	import NextIcon from '../icons/NextIcon.svelte';
 	import PreviousIcon from '../icons/PreviousIcon.svelte';
 	import NoteTag from './NoteTag.svelte';
@@ -208,7 +209,13 @@
 				onclick={(event) => openFrontRecordOrFlipTo(event, index)}
 			>
 				{#if address.albumId !== album.id}
-					<div in:receiveSleeve={{ key: album.id }} out:sendSleeve={{ key: album.id }}>
+					<div
+						in:returnSleeveToCrate={{
+							key: album.id,
+							duration: moveTime(SLEEVE_FLIGHT_TIME)
+						}}
+						out:takeSleeveOutOfCrate={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
+					>
 						<Sleeve
 							{album}
 							sizes={opacity === 0 ? SMALLEST_COVER_IS_ENOUGH : '(max-width: 640px) 72vw, 430px'}

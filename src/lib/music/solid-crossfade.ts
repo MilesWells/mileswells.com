@@ -4,6 +4,13 @@ export type FlightParams = CrossfadeParams & { key: string };
 
 type Flight = (node: Element, params: FlightParams) => () => TransitionConfig;
 
+type FlightsOfOpenRecord = {
+	leaveCrate: Flight;
+	openFromCrate: Flight;
+	closeToCrate: Flight;
+	returnToCrate: Flight;
+};
+
 const HIDDEN = 0;
 const SOLID = 1;
 
@@ -24,10 +31,15 @@ const withOpacity =
 
 const appearOrDisappearAtOnce = () => ({ duration: 0 });
 
-export function solidCrossfade(options: CrossfadeParams): [send: Flight, receive: Flight] {
+export function solidCrossfade(options: CrossfadeParams): FlightsOfOpenRecord {
 	const [send, receive]: [Flight, Flight] = crossfade({
 		...options,
 		fallback: appearOrDisappearAtOnce
 	});
-	return [withOpacity(send, HIDDEN), withOpacity(receive, SOLID)];
+	return {
+		leaveCrate: withOpacity(send, HIDDEN),
+		openFromCrate: withOpacity(receive, SOLID),
+		closeToCrate: withOpacity(send, SOLID),
+		returnToCrate: withOpacity(receive, HIDDEN)
+	};
 }
