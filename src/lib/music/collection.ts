@@ -1,0 +1,41 @@
+export const GENRE_CRATES = [
+	'Pop & Soft Rock',
+	'Metal & Hard Rock',
+	'Prog',
+	'Folk & Country',
+	'Classic Rock',
+	'Blues & Southern',
+	'Alternative & Indie',
+	'Jazz & Fusion',
+	'Soul, Funk & Hip-Hop',
+	'Electronic & Synth',
+	'Sixties & Psych',
+	'Soundtracks & Comedy'
+] as const;
+
+export type GenreCrate = (typeof GENRE_CRATES)[number];
+
+export type Format = 'vinyl' | 'cd';
+
+export type Copy = {
+	releaseId: number;
+	format: Format;
+	formatDetails: string;
+	label: string;
+	pressingYear: number | null;
+	note?: string;
+};
+
+export type Album = {
+	id: string;
+	artist: string;
+	title: string;
+	originalYear: number | null;
+	styles: string[];
+	genreCrate: GenreCrate;
+	copies: Copy[];
+};
+
+export type Track = { position: string; title: string; duration: string };
+
+export type Tracklists = Record<Album['id'], Track[]>;

@@ -13,6 +13,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:browser": "playwright test",
+		"music:data": "node --env-file-if-exists=.env scripts/music/build-collection.ts",
 		"tidy": "scripts/tidy.sh",
 		"tidy:dry-run": "scripts/tidy.sh --dry-run"
 	},

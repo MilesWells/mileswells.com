@@ -12,7 +12,10 @@ export default defineConfig({
 			compilerOptions: {
 				runes: ({ filename }) => (isLibraryFile(filename) ? undefined : true)
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			typescript: {
+				config: (config) => ({ ...config, include: [...config.include, '../scripts/**/*.ts'] })
+			}
 		})
 	]
 });

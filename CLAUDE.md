@@ -39,6 +39,7 @@ Save the final output of every `/pstack:teach` and `/mattpocock-skills:teach` ru
 - `pnpm build` — static build into `build/`
 - `pnpm test:browser` — build the site and drive it in Chrome (needs Google Chrome)
 - `pnpm tidy` — remove the worktrees and branches of merged work; `pnpm tidy:dry-run` prints what it would remove
+- `pnpm music:data` — regenerate the collection data from `discogs-export.csv` and `scripts/music/curation.ts` (needs a Discogs token in `.env` for records it has not fetched before)
 - `python3 scripts/build_resume.py` — regenerate `static/miles-wells-resume.pdf` (needs `reportlab`)
 
 ## Conventions

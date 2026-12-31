@@ -1,0 +1,177 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import {
+	GENRE_CRATES,
+	type Album,
+	type Copy,
+	type Format,
+	type GenreCrate,
+	type Track,
+	type Tracklists
+} from '../../src/lib/music/collection.ts';
+import { CACHE_DIR_OUTSIDE_REPO, requestCount } from './cached-fetch.ts';
+import {
+	ARTISTS_BY_CRATE,
+	NOTES_BY_RELEASE_ID,
+	TITLES_BY_ARTIST_AND_DISCOGS_TITLE
+} from './curation.ts';
+import {
+	fetchMaster,
+	fetchMasterIdsByReleaseId,
+	fetchRelease,
+	type MasterOrRelease
+} from './discogs.ts';
+
+type ExportRow = Record<
+	'Artist' | 'Title' | 'Label' | 'Format' | 'Released' | 'release_id',
+	string
+>;
+
+function parseCsv(csv: string): ExportRow[] {
+	const [header, ...rows] = csv
+		.replace(/^\uFEFF/, '')
+		.trimEnd()
+		.split(/\r?\n/)
+		.map((line) =>
+			[...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map(
+				([, quoted, plain]) => quoted?.replaceAll('""', '"') ?? plain
+			)
+		);
+	return rows.map((row) => {
+		if (row.length !== header.length) throw new Error(`Cannot read this CSV row: ${row.join()}`);
+		return Object.fromEntries(header.map((name, i) => [name, row[i]])) as ExportRow;
+	});
+}
+
+function toFormat(formatDetails: string): Format {
+	const [medium] = formatDetails.split(',');
+	if (medium.includes('CD')) return 'cd';
+	if (/LP|"/.test(medium)) return 'vinyl';
+	throw new Error(`Unknown format: ${formatDetails}`);
+}
+
+function toCopy(row: ExportRow): Copy {
+	const releaseId = Number(row.release_id);
+	return {
+		releaseId,
+		format: toFormat(row.Format),
+		formatDetails: row.Format,
+		label: row.Label.split(',')[0],
+		pressingYear: Number(row.Released) || null,
+		note: NOTES_BY_RELEASE_ID[releaseId]
+	};
+}
+
+const withoutDiscogsNumber = (artist: string) => artist.replace(/ \(\d+\)$/, '');
+
+const toFirstCreditedArtist = ({ artists: [firstCredited] }: MasterOrRelease) =>
+	withoutDiscogsNumber(firstCredited.name);
+
+function toTitleOfOwnedEdition(artist: string, row: ExportRow): string {
+	const [title] = row.Title.replace(/\s+/g, ' ').trim().split(' = ');
+	return TITLES_BY_ARTIST_AND_DISCOGS_TITLE[`${artist}: ${title}`] ?? title;
+}
+
+const toTracks = ({ tracklist }: MasterOrRelease): Track[] =>
+	tracklist
+		.filter(({ type_ }) => type_ !== 'heading')
+		.map(({ position, title, duration, sub_tracks }) => ({
+			position: position || (sub_tracks?.[0].position ?? ''),
+			title,
+			duration
+		}));
+
+const toId = (artist: string, title: string) =>
+	`${artist} ${title}`
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f'’]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+const crateByName = new Map<string, GenreCrate>();
+for (const crate of GENRE_CRATES) {
+	for (const name of ARTISTS_BY_CRATE[crate]) {
+		if (crateByName.has(name)) throw new Error(`${name} is in two crates in curation.ts`);
+		crateByName.set(name, crate);
+	}
+}
+
+const rows = parseCsv(await readFile('discogs-export.csv', 'utf8'));
+const masterIds = await fetchMasterIdsByReleaseId();
+
+const rowsByWork = Map.groupBy(rows, (row) => {
+	const masterId = masterIds.get(Number(row.release_id));
+	if (masterId === undefined) {
+		throw new Error(
+			`${row.Artist}: ${row.Title} is in the CSV but not in the saved collection list. Delete ${CACHE_DIR_OUTSIDE_REPO}/discogs/collection to list it again.`
+		);
+	}
+	return masterId ? `master ${masterId}` : `release ${row.release_id}`;
+});
+
+function fetchWork(workKey: string): Promise<MasterOrRelease> {
+	const [kind, discogsId] = workKey.split(' ');
+	return (kind === 'master' ? fetchMaster : fetchRelease)(Number(discogsId));
+}
+
+function findUnusedCuration(usedNames: Set<string>): string[] {
+	const releaseIds = new Set(rows.map((row) => row.release_id));
+	return [
+		...[...crateByName.keys()]
+			.filter((name) => !usedNames.has(name))
+			.map((name) => `${name} is in curation.ts but not in the CSV`),
+		...Object.keys(NOTES_BY_RELEASE_ID)
+			.filter((releaseId) => !releaseIds.has(releaseId))
+			.map((releaseId) => `The note for ${releaseId} has no copy in the CSV`)
+	];
+}
+
+const albums: Album[] = [];
+const tracklists: Tracklists = {};
+const problems: string[] = [];
+const usedNames = new Set<string>();
+
+for (const [workKey, copies] of rowsByWork) {
+	const work = await fetchWork(workKey);
+	const artist = toFirstCreditedArtist(work);
+	const title = toTitleOfOwnedEdition(artist, copies[0]);
+	const id = toId(artist, title);
+	const crateName = artist === 'Various' ? `Various: ${title}` : artist;
+	const genreCrate = crateByName.get(crateName);
+	usedNames.add(crateName);
+	if (!genreCrate) {
+		problems.push(`${crateName} has no crate in curation.ts`);
+		continue;
+	}
+	if (tracklists[id]) problems.push(`Two albums share the id ${id}`);
+	albums.push({
+		id,
+		artist,
+		title,
+		originalYear: work.year || null,
+		styles: work.styles ?? [],
+		genreCrate,
+		copies: copies.map(toCopy)
+	});
+	tracklists[id] = toTracks(work);
+	if (tracklists[id].length === 0) problems.push(`${id} has no tracklist`);
+}
+
+problems.push(...findUnusedCuration(usedNames));
+if (problems.length > 0) {
+	console.error(problems.join('\n'));
+	process.exit(1);
+}
+
+albums.sort((a, b) => a.id.localeCompare(b.id, 'en'));
+
+const oneAlbumPerLine = (lines: string[]) => `\n${lines.join(',\n')}\n`;
+
+const albumLines = albums.map((album) => JSON.stringify(album));
+const tracklistLines = albums.map(
+	({ id }) => `${JSON.stringify(id)}:${JSON.stringify(tracklists[id])}`
+);
+await writeFile('src/lib/music/albums.json', `[${oneAlbumPerLine(albumLines)}]\n`);
+await writeFile('src/lib/music/tracklists.json', `{${oneAlbumPerLine(tracklistLines)}}\n`);
+
+console.log(`${albums.length} albums, ${rows.length} copies, ${requestCount} requests sent`);
