@@ -68,7 +68,7 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 	moves = starts.flatMap(({ place, old, untransformed }, i) => {
 		if (!old || !untransformed) return isSeen(place) ? fadeIn(place.element, fadeInDelay) : [];
 		if (isSamePlace(old, place) || isNeverSeen(old, place)) return [];
-		keepSharperCover(old, place);
+		keepCoverInSight(old, place);
 		const timing: KeyframeAnimationOptions = {
 			duration: MOVE_TIME,
 			delay: (i / starts.length) * LONGEST_WAIT,
@@ -97,13 +97,20 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 
 const DARKEST_SHADE_IN_FRONT = 0.3;
 
+const SHARED_WAIT_SO_NEIGHBORS_KEEP_THEIR_ORDER = LONGEST_WAIT / 2;
+
 const wasInFront = ({ shade }: Place) => Number(shade) < DARKEST_SHADE_IN_FRONT;
 
 function changeLayerOnTheWay(old: Place, place: Place, timing: KeyframeAnimationOptions) {
 	const { element } = place;
 	const changes: Animation[] = [];
 	if (old.layer !== place.layer)
-		changes.push(element.animate([{ offset: 0, zIndex: old.layer }], timing));
+		changes.push(
+			element.animate([{ offset: 0, zIndex: old.layer }], {
+				...timing,
+				delay: SHARED_WAIT_SO_NEIGHBORS_KEEP_THEIR_ORDER
+			})
+		);
 	if (wasInFront(old) && old.shade !== place.shade)
 		changes.push(
 			element.animate([{ offset: 0, opacity: old.shade }], { ...timing, pseudoElement: '::after' })
@@ -111,12 +118,16 @@ function changeLayerOnTheWay(old: Place, place: Place, timing: KeyframeAnimation
 	return changes;
 }
 
-function keepSharperCover(old: Place, place: Place) {
+function keepCoverInSight(old: Place, place: Place) {
 	const oldCover = old.element.querySelector('img');
 	const cover = place.element.querySelector('img');
-	if (!oldCover || !cover || oldCover === cover || old.width <= place.width) return;
-	cover.decoding = 'sync';
-	cover.sizes = oldCover.sizes;
+	if (!oldCover || !cover || oldCover === cover) return;
+	const isShrinking = old.width > place.width;
+	if (isShrinking) {
+		cover.decoding = 'sync';
+		cover.sizes = oldCover.sizes;
+	}
+	cover.loading = 'eager';
 }
 
 type UntransformedPlace = Pick<Place, 'left' | 'top' | 'width' | 'height'>;

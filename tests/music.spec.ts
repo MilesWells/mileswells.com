@@ -295,7 +295,7 @@ test('opens the same place from its link, and Back leaves it', async ({ page }) 
 	await expect(crateLinks(page).filter({ hasText: '1980s' })).toBeVisible();
 });
 
-test('asks for covers as large on the way back to the shelf as in the open crate', async ({
+test('asks at once for covers as large on the way back to the shelf as in the open crate', async ({
 	page
 }) => {
 	await openPageAndWaitForItsScript(page, '/music?crate=prog');
@@ -312,6 +312,52 @@ test('asks for covers as large on the way back to the shelf as in the open crate
 	await page.getByRole('link', { name: 'All crates' }).click();
 	await expect(crateLinks(page).first()).toBeVisible();
 	expect(await readCoverSizes()).toMatchObject(sizesInCrate);
+	const lazyAlbums = await page
+		.locator('main [data-piece^="album "]:not([inert] *):has(img[loading="lazy"])')
+		.evaluateAll((pieces: HTMLElement[]) => pieces.map((piece) => piece.dataset.piece!));
+	expect(lazyAlbums.filter((piece) => piece in sizesInCrate)).toEqual([]);
+});
+
+test('keeps the records of a crate in order all the way back to the shelf', async ({ page }) => {
+	await openPageAndWaitForItsScript(page, '/music?crate=prog');
+	const crateOrder = await page
+		.locator('main [data-piece^="album "]')
+		.evaluateAll((records: HTMLElement[]) => records.map((record) => record.dataset.piece!));
+	const stacksOnTheWay = page.evaluate(
+		(crateOrder) =>
+			new Promise<string[][]>((resolve) => {
+				const oldRecord = document.querySelector('main [data-piece^="album "]');
+				const readStack = () => {
+					const front = document.querySelector(`[data-piece="${crateOrder[0]}"]`)!;
+					const { left, width, top, height } = front.getBoundingClientRect();
+					const pieces = document
+						.elementsFromPoint(left + width / 2, top + height / 8)
+						.map((element) => element.closest<HTMLElement>('[data-piece]')?.dataset.piece ?? '');
+					return [...new Set(pieces)].filter((piece) => crateOrder.includes(piece));
+				};
+				requestAnimationFrame(function look() {
+					const record = document.querySelector('main [data-piece^="album "]:not([inert] *)');
+					if (!record || record === oldRecord) return requestAnimationFrame(look);
+					const moves = document
+						.getAnimations()
+						.filter(({ effect }) => effect!.getComputedTiming().iterations !== Infinity);
+					for (const move of moves) move.pause();
+					const stacks = [];
+					for (let time = 0; time < 950; time += 10) {
+						for (const move of moves) move.currentTime = time;
+						stacks.push(readStack());
+					}
+					resolve(stacks);
+				});
+			}),
+		crateOrder
+	);
+	await page.getByRole('link', { name: 'All crates' }).click();
+	const stacks = await stacksOnTheWay;
+	expect(Math.max(...stacks.map((stack) => stack.length))).toBeGreaterThan(3);
+	expect(stacks).toEqual(
+		stacks.map((stack) => crateOrder.filter((piece) => stack.includes(piece)))
+	);
 });
 
 test('draws the spine of a CD as wide for its size on the shelf as in its crate', async ({
