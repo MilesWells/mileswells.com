@@ -526,6 +526,16 @@ test.describe('the motion switch', () => {
 		});
 	}
 
+	test('holds the stars still until motion is on', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await openPageAndWaitForItsScript(page, '/music');
+		await page.addStyleTag({ content: '.sweet-tunes { opacity: 0; }' });
+		const starsMove = async () => !(await page.screenshot()).equals(await page.screenshot());
+		await expect.poll(starsMove).toBe(false);
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
+		await expect.poll(starsMove).toBe(true);
+	});
+
 	test('does not replay the last shuffle', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.goto('/music');
