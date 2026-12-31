@@ -772,16 +772,25 @@ test.describe('the motion switch', () => {
 		await expect.poll(starsMove).toBe(true);
 	});
 
+	const countMovesOnShelf = (page: Page) =>
+		page
+			.getByRole('list', { name: 'Crates' })
+			.evaluate((crates) => crates.getAnimations({ subtree: true }).length);
+
 	test('does not replay the last shuffle', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await page.goto('/sweet-tunes');
+		await openPageAndWaitForItsScript(page, '/sweet-tunes');
 		await page.getByRole('link', { name: 'Decade' }).click();
 		await expect(crateLinks(page).filter({ hasText: '1980s' })).toBeVisible();
 		await page.getByRole('switch', { name: 'Motion' }).click();
-		const movingSleeves = await page
-			.getByRole('list', { name: 'Crates' })
-			.evaluate((crates) => crates.getAnimations({ subtree: true }).length);
-		expect(movingSleeves).toBe(0);
+		expect(await countMovesOnShelf(page)).toBe(0);
+	});
+
+	test('does not drop crates that are already in place', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto('/sweet-tunes');
+		await page.getByRole('switch', { name: 'Motion' }).click();
+		expect(await countMovesOnShelf(page)).toBe(0);
 	});
 
 	test.describe('without JavaScript', () => {
