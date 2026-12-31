@@ -9,23 +9,11 @@ test('fits the screen without sideways scrolling', async ({ page }) => {
 	expect(overflow).toBe(0);
 });
 
-test('copies the address that the email link uses, once the script can run', async ({
-	page,
-	context
-}) => {
+test('copies the address that the email link uses', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-	let releaseScripts = () => {};
-	const scriptsReleased = new Promise<void>((resolve) => (releaseScripts = resolve));
-	await page.route('**/*.js', async (route) => {
-		await scriptsReleased;
-		await route.continue();
-	});
-	await page.goto('/', { waitUntil: 'commit' });
-	const copyButton = page.getByRole('button', { name: 'Copy email address' });
-	await expect(copyButton).toBeDisabled();
-	releaseScripts();
+	await page.goto('/');
 	const mailto = await page.locator('a[href^="mailto:"]').getAttribute('href');
-	await copyButton.click();
+	await page.getByRole('button', { name: 'Copy email address', disabled: false }).click();
 	await expect(page.getByRole('status')).toHaveText('Copied to clipboard');
 	expect(`mailto:${await page.evaluate(() => navigator.clipboard.readText())}`).toBe(mailto);
 });
@@ -53,5 +41,10 @@ test.describe('without JavaScript', () => {
 		await page.goto('/');
 		for (const name of ['Experience', 'Skills', 'Education'])
 			await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+	});
+
+	test('disables the copy button', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: 'Copy email address' })).toBeDisabled();
 	});
 });
