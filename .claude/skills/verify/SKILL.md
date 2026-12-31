@@ -14,7 +14,7 @@ pnpm test:browser                 # every spec, at desktop and phone size
 pnpm test:browser landing-page    # the specs whose file name matches
 ```
 
-Playwright builds the site, serves it on `localhost:4173`, and drives the installed Google Chrome. It stops the server when it exits. It refuses to start when something already listens on 4173, so the specs never test another build.
+Playwright builds the site, serves it on `localhost:4173`, and drives the installed Google Chrome. It stops the server when it exits. It refuses to start when something already listens on 4173, so the specs never test another build. When another worktree is using that port, set your own: `VERIFY_PORT=4174 pnpm test:browser`.
 
 A failed test leaves a screenshot and a trace in `tests/results/`. Open the trace with `pnpm exec playwright show-trace <zip>`.
 

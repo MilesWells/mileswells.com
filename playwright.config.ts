@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const BASE = 'http://localhost:4173/';
+const PORT = process.env.VERIFY_PORT ?? '4173';
+const BASE = `http://localhost:${PORT}/`;
 
 export default defineConfig({
 	testDir: 'tests',
@@ -13,7 +14,7 @@ export default defineConfig({
 		screenshot: 'only-on-failure'
 	},
 	webServer: {
-		command: 'pnpm build && pnpm preview --port 4173 --strictPort',
+		command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
 		url: BASE,
 		reuseExistingServer: false
 	},

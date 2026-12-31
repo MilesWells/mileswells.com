@@ -6,11 +6,11 @@ Online business card: a single static resume page. SvelteKit (adapter-static, pr
 
 Use `pstack:poteto-mode` for every task. When pstack and `mattpocock-skills` both offer a skill for the task, such as TDD, prototyping, debugging, or code review, use the pstack one.
 
-This repo is public, and so are its issues. Keep credentials, account names, and details of private projects out of every file, commit, and issue.
+This repo is public, and so are its issues. Keep credentials, account names, and details of private projects out of every file, commit, issue, and pull request.
 
 ### Planning
 
-Plan work that spans more than one change with poteto-mode's multi-phase-plan playbook. Write the plan as one GitHub issue that lists the changes in order. Each change names the issue in its commit message.
+Plan work that spans more than one PR with poteto-mode's multi-phase-plan playbook, and deliver it with its autopilot-stack playbook as one linear stack of small PRs. Write the plan as one GitHub issue that lists the PRs in stack order; each PR links the issue.
 
 ### Questions and decisions
 
@@ -22,7 +22,7 @@ Answer each of your own questions before you put any to me. Give a recommendatio
 
 End the turn with the decided items as `D1`, `D2`, and so on, one line each, after any questions for me. Each number names one decision for the whole session; a new decision takes the next free number. I reply only to overrule one, as in "D4: no, keep the grid". A turn with no override approves every listed item.
 
-Record the decisions that shape a planned change, with their full reasons, in a comment on its issue.
+Put each PR's decisions, with their full reasons, in a **Decisions** section of its description, so the reasoning stays where I review.
 
 When I run an interview skill such as `grill-me`, or a skill I run starts one, its rules govern: put every decision to me and wait for my answers.
 
@@ -38,6 +38,7 @@ Save the final output of every `/pstack:teach` and `/mattpocock-skills:teach` ru
 - `pnpm format` — prettier --write
 - `pnpm build` — static build into `build/`
 - `pnpm test:browser` — build the site and drive it in Chrome (needs Google Chrome)
+- `pnpm tidy` — remove the worktrees and branches of merged work; `pnpm tidy:dry-run` prints what it would remove
 - `python3 scripts/build_resume.py` — regenerate `static/miles-wells-resume.pdf` (needs `reportlab`)
 
 ## Conventions
@@ -71,13 +72,32 @@ Save the final output of every `/pstack:teach` and `/mattpocock-skills:teach` ru
 
 ### Nits
 
-Verification is not done while it has open nits. A nit is a finding that does not block the verdict, such as a stale name in a doc or a leftover file. Fix each one in a commit separate from the change under review, then rerun the checks that the fix touches. If a nit is outside the change's scope, open an issue for it instead. The final message lists each nit with its fix commit or its issue.
+Verification is not done while it has open nits. A nit is a finding that does not block the verdict, such as a stale version in a message or doc, a duplicate lockfile entry, or a leftover name. Address each one before you post the verdict:
 
-## Workflow
+1. Fix the nit on the PR's branch. Put all the nit fixes in one commit, separate from the change under review.
+2. Rerun the checks that the fix touches, and push.
+3. If a nit is outside the PR's scope, open an issue for it instead of fixing it.
 
-- Work on `main`; no feature branches or worktrees. One agent writes at a time.
-- Commit each verified unit. Do not push or deploy unless asked.
-- The final message says what changed, what you ran and its result, and what you did not check.
+The verdict comment lists each nit with its fix commit or its issue, and names the head that includes the fixes. If you are the independent verifier and the PR has an owner, send the nits to the owner. Recheck the head that the owner pushes before you post the verdict.
+
+## Delivering changes
+
+Every change reaches `main` through a GitHub pull request that a person reviews and merges.
+
+- Work on a branch in a worktree, never on `main`. Branch from `origin/main`.
+- Commit each verified unit on the branch. Do not commit to `main`, push `main`, or merge a pull request.
+- Push the branch and open one pull request against `main` for each reviewable change. Open it ready for review, not as a draft, unless the work is unfinished.
+- Before you open it, run the checks the change touches: the ones under Validation, and the `verify` skill when it applies. The description says what changed, what you ran and its result, and what you did not check.
+- When the work has two or more pull requests that depend on each other, link all of them into one GitHub stack before you hand off. GitHub rebases the rest of a stack when a lower pull request merges, but it does not touch a pull request outside that stack, which then conflicts.
+  1. Open each pull request with its description, based on the branch below it.
+  2. Run `gh stack link <bottom PR> ... <top PR>` with every pull request number, bottom first. Give it numbers, not branch names, because it pushes branches and creates missing pull requests itself. `gh extension install github/gh-stack` installs the command.
+  3. Find the stack's number with `gh api 'repos/{owner}/{repo}/pulls/<top PR>' --jq .stack.number`, and list its pull requests with `gh api 'repos/{owner}/{repo}/stacks/<stack>' --jq '[.pull_requests[].number] | join(" ")'`. Check that it holds every one, in order, and name the stack in your final message.
+  4. Add a later pull request to the same stack with `gh stack link <stack> <PR>`. Do not start a second one.
+- Fix review comments on the same branch and push again.
+- Force-pushing a pull request branch with a lease is fine, also while it is under review, such as after a rebase. Name the remote head you expect: `git push --force-with-lease=refs/heads/<branch>:<remote head> origin <branch>`. Never use a plain `--force`, and never force-push `main`.
+- Do not deploy unless asked.
+- When the work is complete, run `pnpm tidy` to free the disk that finished work holds. It removes the worktrees and branches of merged work. Report what it kept and why.
+- After you push and open the pull request, leave your worktree with `ExitWorktree` and `action: "keep"`. That releases the session's lock on the worktree, so `pnpm tidy` can remove it once the pull request merges, without waiting for this session to end. To fix review comments later, enter it again with `EnterWorktree` and its `path`.
 
 ## Agent skills
 
