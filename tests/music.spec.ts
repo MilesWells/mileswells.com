@@ -77,6 +77,59 @@ test('reaches the last album of a crate with the keyboard', async ({ page }) => 
 	await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
 });
 
+for (const { change, linkName, moved } of [
+	{ change: 'the grouping changes', linkName: 'Decade', moved: albums },
+	{
+		change: 'its crate opens',
+		linkName: /^Prog/,
+		moved: albums.filter((album) => album.genreCrate === 'Prog')
+	}
+]) {
+	test(`moves every album from where it stood when ${change}`, async ({ page }) => {
+		await openPageAndWaitForItsScript(page, '/music');
+		await page.evaluate(() =>
+			Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
+		);
+		const farthestJump = page.evaluate(() => {
+			const readPlaces = () =>
+				new Map(
+					Array.from(
+						document.querySelectorAll<HTMLElement>('main [data-piece^="album "]:not([inert] *)'),
+						(sleeve) => {
+							const { left, width, bottom } = sleeve.getBoundingClientRect();
+							return [sleeve.dataset.piece!, { sleeve, x: left + width / 2, bottom }];
+						}
+					)
+				);
+			let before = readPlaces();
+			const isOnScreen = (x: number) => x > 0 && x < innerWidth;
+			return new Promise<{ albumIds: string[]; distance: number }>((resolve) => {
+				const look = () => {
+					const now = readPlaces();
+					const [[piece, { sleeve }]] = now;
+					if (before.get(piece)!.sleeve === sleeve) {
+						before = now;
+						return requestAnimationFrame(look);
+					}
+					const distances = [...now]
+						.map(([piece, place]) => [before.get(piece)!, place])
+						.filter(([old, place]) => isOnScreen(old.x) || isOnScreen(place.x))
+						.map(([old, place]) => Math.hypot(place.x - old.x, place.bottom - old.bottom));
+					resolve({
+						albumIds: [...now.keys()].map((piece) => piece.replace('album ', '')),
+						distance: Math.max(...distances)
+					});
+				};
+				look();
+			});
+		});
+		await page.getByRole('link', { name: linkName }).click();
+		const { albumIds, distance } = await farthestJump;
+		expect(albumIds.sort()).toEqual(moved.map((album) => album.id).sort());
+		expect(distance).toBeLessThan(40);
+	});
+}
+
 test('flips records by wheel and by drag', async ({ page }) => {
 	await page.goto('/music?crate=prog');
 	await expect(frontRecord(page)).toHaveText('Alpha');
@@ -359,6 +412,18 @@ test.describe('the motion switch', () => {
 			await expect.poll(() => spinning(page)).toBe(!isOn);
 		});
 	}
+
+	test('does not replay the last shuffle', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.goto('/music');
+		await page.getByRole('link', { name: 'Decade' }).click();
+		await expect(crateLinks(page).filter({ hasText: '1980s' })).toBeVisible();
+		await page.getByRole('switch', { name: 'Motion' }).click();
+		const movingSleeves = await page
+			.getByRole('list', { name: 'Crates' })
+			.evaluate((crates) => crates.getAnimations({ subtree: true }).length);
+		expect(movingSleeves).toBe(0);
+	});
 
 	test.describe('without JavaScript', () => {
 		test.use({ javaScriptEnabled: false });

@@ -1,13 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { asset } from '$app/paths';
-	import { hasCover } from '$lib/music/albums';
+	import { hasCover, SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
 	import type { Album } from '$lib/music/collection';
 
 	let { album, sizes, children }: { album: Album; sizes: string; children?: Snippet } = $props();
 
 	const isVinyl = $derived(album.copies.some((copy) => copy.format === 'vinyl'));
 	const cover = $derived(`/music/covers/${album.id}`);
+	const smallCoverWhileLargerOneLoads = $derived(
+		sizes === SMALLEST_COVER_IS_ENOUGH ? undefined : `url(${asset(`${cover}-250.webp`)})`
+	);
 </script>
 
 <div class="sleeve" data-case={isVinyl ? 'cardboard' : 'jewel'}>
@@ -22,6 +25,7 @@
 			loading="lazy"
 			decoding="async"
 			draggable="false"
+			style:background-image={smallCoverWhileLargerOneLoads}
 		/>
 	{:else}
 		<p>
@@ -43,7 +47,7 @@
 		border-radius: 2px;
 		box-shadow:
 			0 -1px 0 rgb(255 255 255 / 0.25),
-			0 10px 30px rgb(0 0 0 / 0.55);
+			var(--sleeve-shadow, 0 10px 30px rgb(0 0 0 / 0.55));
 		container-type: inline-size;
 	}
 
@@ -52,6 +56,7 @@
 		width: 100%;
 		height: 100%;
 		border-radius: inherit;
+		background-size: cover;
 		object-fit: cover;
 	}
 

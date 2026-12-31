@@ -18,9 +18,4 @@ export function toLabelLines(note: string): string[] | null {
 	return fits ? lines : null;
 }
 
-const appearOrDisappearAtOnce = () => ({ duration: 0 });
-
-export const [sendNote, receiveNote] = solidCrossfade({
-	easing: cubicInOut,
-	fallback: appearOrDisappearAtOnce
-});
+export const [sendNote, receiveNote] = solidCrossfade({ easing: cubicInOut });

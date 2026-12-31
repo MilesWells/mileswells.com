@@ -6,4 +6,6 @@ export const albums = albumData as Album[];
 
 const missingCoverIds = new Set<string>(missingCoverData);
 
+export const SMALLEST_COVER_IS_ENOUGH = '80px';
+
 export const hasCover = (album: Album) => !missingCoverIds.has(album.id);
