@@ -556,6 +556,45 @@ test.describe('an open record', () => {
 		});
 	}
 
+	for (const { part, window, scroller } of [
+		{ part: 'disc rolls out', window: { width: 1280, height: 640 }, scroller: 'dialog' },
+		{
+			part: 'note lifts off its cover',
+			window: { width: 760, height: 900 },
+			scroller: 'main > section'
+		}
+	]) {
+		test(`opens without a passing scrollbar while the ${part}`, async ({ page, viewport }) => {
+			test.skip(viewport!.width < 640, 'the test sets its own window size');
+			await page.setViewportSize(window);
+			await openPageAndWaitForItsScript(page, `${inCrate}&layout=grid&q=yellow+brick`);
+			const mostHidden = page.evaluate(
+				(scroller) =>
+					new Promise<number>((resolve) => {
+						let most = 0;
+						const look = () => {
+							const { scrollHeight, clientHeight } = document.querySelector(scroller) ?? {
+								scrollHeight: 0,
+								clientHeight: 0
+							};
+							most = Math.max(most, scrollHeight - clientHeight);
+							const note = document.querySelector('dialog .note');
+							const movingParts = document
+								.getAnimations()
+								.filter((animation) => animation.effect!.getTiming().iterations !== Infinity);
+							if (note && document.querySelector('dialog .disc') && movingParts.length === 0)
+								resolve(most);
+							else requestAnimationFrame(look);
+						};
+						look();
+					}),
+				scroller
+			);
+			await page.locator('main li').getByRole('link').click();
+			expect(await mostHidden).toBe(0);
+		});
+	}
+
 	test('returns the focus to its crate after Escape', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
