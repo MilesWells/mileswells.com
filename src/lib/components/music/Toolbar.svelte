@@ -65,6 +65,17 @@
 		}))}
 	/>
 
+	{#if hasOpenCrate}
+		<a
+			class="all-crates"
+			href={linkTo({ crateId: null, search: '' })}
+			aria-label="All crates"
+			title="All crates"
+		>
+			← <span>All crates</span>
+		</a>
+	{/if}
+
 	<select
 		aria-label="Crate"
 		value={address.crateId ?? ''}
@@ -134,13 +145,23 @@
 		width: 9rem;
 	}
 
+	.all-crates,
 	.layout {
 		padding: 0.6rem 1.1rem;
+		border: 1px solid var(--color-amber);
 		border-radius: 99px;
-		background: var(--color-amber);
-		color: var(--color-space-950);
 		font-weight: 650;
 		text-decoration: none;
+	}
+
+	.all-crates {
+		background: var(--color-space-950);
+		color: var(--color-amber);
+	}
+
+	.layout {
+		background: var(--color-amber);
+		color: var(--color-space-950);
 	}
 
 	input::placeholder {
@@ -159,6 +180,14 @@
 			width: 100%;
 			--smallest-size-that-ios-does-not-zoom: 1rem;
 			font-size: var(--smallest-size-that-ios-does-not-zoom);
+		}
+
+		.all-crates {
+			padding-inline: 0.8rem;
+		}
+
+		.all-crates span {
+			display: none;
 		}
 
 		select {
