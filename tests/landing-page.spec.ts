@@ -26,6 +26,14 @@ test('serves the resume as a PDF', async ({ page }) => {
 	expect((await resume.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
+test('leads to the record collection', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Record collection' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Sweet Tunes' })).toBeVisible();
+	await page.getByRole('link', { name: 'Miles Wells' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Miles Wells' })).toBeVisible();
+});
+
 test.describe('without JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
 
