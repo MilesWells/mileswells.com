@@ -8,6 +8,7 @@ export const CACHE_DIR_OUTSIDE_REPO =
 
 const USER_AGENT = 'sweet-tunes-record-collection/1.0';
 const MAX_ATTEMPTS = 5;
+const SAVED_NOT_FOUND = Buffer.alloc(0);
 
 export let requestCount = 0;
 
@@ -17,11 +18,12 @@ type Request = {
 	url: OnlyWhenNotSaved<string>;
 	minGapMs: number;
 	headers?: OnlyWhenNotSaved<Record<string, string>>;
+	savesNotFound?: boolean;
 };
 
 let lastRequestAt = 0;
 
-async function sendRequest({ url, minGapMs, headers }: Request): Promise<Buffer | null> {
+export async function sendRequest({ url, minGapMs, headers }: Request): Promise<Buffer | null> {
 	for (let attempt = 1; ; attempt++) {
 		await sleep(Math.max(0, lastRequestAt + minGapMs * attempt - Date.now()));
 		requestCount++;
@@ -49,11 +51,12 @@ async function writeInOneStep(file: string, contents: Buffer): Promise<void> {
 export async function cachedFetch(cachePath: string, request: Request): Promise<Buffer | null> {
 	const file = join(CACHE_DIR_OUTSIDE_REPO, cachePath);
 	try {
-		return await readFile(file);
+		const saved = await readFile(file);
+		return saved.equals(SAVED_NOT_FOUND) ? null : saved;
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 	}
 	const reply = await sendRequest(request);
-	if (reply) await writeInOneStep(file, reply);
+	if (reply || request.savesNotFound) await writeInOneStep(file, reply ?? SAVED_NOT_FOUND);
 	return reply;
 }
