@@ -42,5 +42,5 @@ Screenshots are kept in `~/.cache/mileswells-verify/mcp/`, outside the repo.
 ## What this does not prove
 
 - Firefox and Safari. The specs drive Chrome only.
-- Cloudflare's headers, caching, and redirects. The specs use Vite's preview server.
+- Cloudflare's headers, caching, and redirects. The specs use Vite's preview server. Cloudflare builds no previews of pull requests, so a passing local build stands in for a deploy check.
 - Smoothness on a real phone.
