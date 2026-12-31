@@ -1,10 +1,11 @@
 <script lang="ts">
 	import CopyButton from './CopyButton.svelte';
+	import DiscIcon from './icons/DiscIcon.svelte';
 	import DownloadIcon from './icons/DownloadIcon.svelte';
 	import LinkedInIcon from './icons/LinkedInIcon.svelte';
 	import MailIcon from './icons/MailIcon.svelte';
 	import Pill from './Pill.svelte';
-	import { asset } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import profile from '$lib/assets/profile.webp';
 </script>
 
@@ -75,6 +76,17 @@
 				<DownloadIcon />
 
 				<span>Resume<span class="sr-only"> (PDF download)</span></span>
+			</a>
+		</Pill>
+
+		<Pill>
+			<a
+				href={resolve('/music')}
+				class="flex min-w-0 items-center gap-2 rounded-full py-2.5 pr-4 pl-4 text-azure hover:bg-cobalt/25 hover:text-cyan"
+			>
+				<DiscIcon />
+
+				<span>Record collection</span>
 			</a>
 		</Pill>
 	</div>
