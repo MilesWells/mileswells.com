@@ -14,6 +14,7 @@ pnpm lint      # prettier + eslint
 pnpm format    # apply prettier
 pnpm build     # static build into build/
 pnpm preview   # serve the production build
+pnpm test:browser   # build, then drive the site in Google Chrome
 ```
 
 ## Deployment

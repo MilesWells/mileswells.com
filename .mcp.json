@@ -1,0 +1,18 @@
+{
+	"mcpServers": {
+		"playwright": {
+			"type": "stdio",
+			"command": "pnpm",
+			"args": [
+				"dlx",
+				"@playwright/mcp@0.0.85",
+				"--headless",
+				"--isolated",
+				"--viewport-size",
+				"1280x900",
+				"--output-dir",
+				"${HOME}/.cache/mileswells-verify/mcp"
+			]
+		}
+	}
+}
