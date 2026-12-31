@@ -176,7 +176,8 @@
 		flex: 1.8;
 		justify-content: space-between;
 		padding-bottom: 1rem;
-		font: 500 0.95rem/1 var(--font-display);
+		font: 400 2rem/0.8 var(--font-dial-numbers);
+		letter-spacing: 0.04em;
 		text-shadow: var(--dial-text-glow);
 	}
 
@@ -227,8 +228,8 @@
 		outline: none;
 		background: none;
 		color: var(--color-ice);
-		font: inherit;
-		font-size: 1rem;
+		font: 400 0.85rem/1.5 var(--font-dial-text);
+		text-overflow: ellipsis;
 		text-shadow: var(--dial-text-glow);
 	}
 
@@ -269,6 +270,11 @@
 		.dial {
 			height: 3.1rem;
 			padding: 0 0.8rem 0.7rem;
+		}
+
+		input {
+			--smallest-size-ios-does-not-zoom: 1rem;
+			font-size: var(--smallest-size-ios-does-not-zoom);
 		}
 
 		.scale {

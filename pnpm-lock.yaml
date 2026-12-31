@@ -184,9 +184,15 @@ importers:
       '@fontsource/diplomata':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource/pinyon-script':
-        specifier: ^6.0.1
-        version: 6.0.1
+      '@fontsource/michroma':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/playball':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource/six-caps':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
@@ -312,8 +318,14 @@ packages:
   '@fontsource/diplomata@6.0.1':
     resolution: {integrity: sha512-RbEMcqYBd4grpoOaLSJQmOm9Nx6PRG9R8qMhfDBkKVT9Q0T7EuT2zgH5tg3lQHtaeS3Akpykd8NO46fakfKiFw==}
 
-  '@fontsource/pinyon-script@6.0.1':
-    resolution: {integrity: sha512-rFXwQmLgSasWjQimnuxd4iUGlq1u01MTZhNasPKJcR+ci7uMhRw0n6d95OocJe2gdRwYqi2zE6MWg+CofqkGBg==}
+  '@fontsource/michroma@6.0.2':
+    resolution: {integrity: sha512-R6sok5SxOfh1/WBcyO6jHZKxxoPKtXixwo362FKYjGSNaGtDjkdB4LrN1qVSiMBIFAOLipxVp1XSNHuUsSdljA==}
+
+  '@fontsource/playball@6.0.2':
+    resolution: {integrity: sha512-X3mtzQwYTnb3e91kz1TVmomKn8bPanv7fMKeST9EFf8p+O1aeAIk0haJaeircn7LZ0ANNvosV6OzvglIm9JzmA==}
+
+  '@fontsource/six-caps@6.0.0':
+    resolution: {integrity: sha512-fITk+c8MMmM31XrHpuM9o0ZL4oVzX0gogf3PShWfd4iNKisKPIdi6wVdjIjWGywfp+3zwnpaT3QRkzHs63Y5ZQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1539,7 +1551,11 @@ snapshots:
 
   '@fontsource/diplomata@6.0.1': {}
 
-  '@fontsource/pinyon-script@6.0.1': {}
+  '@fontsource/michroma@6.0.2': {}
+
+  '@fontsource/playball@6.0.2': {}
+
+  '@fontsource/six-caps@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

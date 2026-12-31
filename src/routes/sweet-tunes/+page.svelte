@@ -181,18 +181,36 @@
 	}
 
 	@font-face {
-		font-family: 'Pinyon Script';
+		font-family: 'Playball';
 		font-style: normal;
 		font-display: swap;
 		font-weight: 400;
-		src: url('@fontsource/pinyon-script/files/pinyon-script-latin-400-normal.woff2') format('woff2');
+		src: url('@fontsource/playball/files/playball-latin-400-normal.woff2') format('woff2');
+	}
+
+	@font-face {
+		font-family: 'Six Caps';
+		font-style: normal;
+		font-display: swap;
+		font-weight: 400;
+		src: url('@fontsource/six-caps/files/six-caps-latin-400-normal.woff2') format('woff2');
+	}
+
+	@font-face {
+		font-family: 'Michroma';
+		font-style: normal;
+		font-display: swap;
+		font-weight: 400;
+		src: url('@fontsource/michroma/files/michroma-latin-400-normal.woff2') format('woff2');
 	}
 
 	:global(:root:has(.sweet-tunes)) {
 		--font-note: 'Caveat Variable', cursive;
 		--crate-board: linear-gradient(#1b2c63, #0c1738);
 		--font-logo: 'Diplomata', var(--font-display);
-		--font-script: 'Pinyon Script', cursive;
+		--font-script: 'Playball', cursive;
+		--font-dial-numbers: 'Six Caps', var(--font-display);
+		--font-dial-text: 'Michroma', var(--font-display);
 		--engraving: #1d1912;
 		--spun-metal: conic-gradient(
 			from 25deg,
@@ -279,8 +297,7 @@
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		gap: 0 1rem;
 		align-items: center;
-		font: 400 1.6rem/1.2 var(--font-script);
-		-webkit-text-stroke: 0.3px;
+		font: 400 1.35rem/1.4 var(--font-script);
 	}
 
 	h1 {
@@ -335,7 +352,7 @@
 		}
 
 		.title {
-			font-size: 1.35rem;
+			font-size: 1.15rem;
 		}
 	}
 
@@ -351,6 +368,7 @@
 		.title {
 			grid-template-columns: auto auto;
 			justify-content: space-between;
+			font-size: 1.15rem;
 		}
 
 		h1 {
