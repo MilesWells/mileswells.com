@@ -106,9 +106,20 @@ async function letPagePaintUnderCover() {
 	await nextFrame();
 }
 
+type RecordJumpProps = { diagonal: number };
+type RecordJumpExports = {
+	getPieces: () => Record<
+		'stage' | 'veil' | 'tunnel' | 'sky' | 'glow' | 'disc' | 'label' | 'rim',
+		HTMLElement
+	> & { stars: HTMLCanvasElement };
+};
+
 function createStage(direction: Direction) {
 	const diagonal = Math.hypot(innerWidth, innerHeight) * DISC_OVERFILLS_SCREEN_BY;
-	const component = mount(RecordJump, { target: document.body, props: { diagonal } });
+	const component = mount<RecordJumpProps, RecordJumpExports>(RecordJump, {
+		target: document.body,
+		props: { diagonal }
+	});
 	flushSync();
 	const pieces = component.getPieces();
 	const flight = flyThroughStars(pieces.stars, direction);
@@ -144,7 +155,7 @@ function createStage(direction: Direction) {
 		remove() {
 			flight.stop();
 			animations.forEach((animation) => animation.cancel());
-			unmount(component);
+			void unmount(component);
 		}
 	};
 }

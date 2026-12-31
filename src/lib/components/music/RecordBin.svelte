@@ -76,7 +76,7 @@
 
 	function moveTo(place: number) {
 		const index = clamp(Math.round(place));
-		spring.set(spring.target + place - (front + dragOffset), { instant: motion.isReduced });
+		void spring.set(spring.target + place - (front + dragOffset), { instant: motion.isReduced });
 		frontAlbumId = albums[index].id;
 		dragOffset = place - index;
 	}
@@ -135,7 +135,7 @@
 	}
 
 	function endDrag() {
-		if (drag?.hasMoved) settleOnFrontRecordAfterDrag();
+		if (drag?.hasMoved) void settleOnFrontRecordAfterDrag();
 		drag = null;
 	}
 
@@ -143,7 +143,7 @@
 		const isKeyPress = event.detail === 0;
 		const endsDrag = wasDragged && !isKeyPress;
 		if (endsDrag || index !== front) event.preventDefault();
-		if (!endsDrag) flipTo(index);
+		if (!endsDrag) void flipTo(index);
 	}
 
 	function flipOnWheel(node: HTMLElement) {
@@ -155,18 +155,18 @@
 			const records = Math.trunc(scrolled / WHEEL_PER_RECORD);
 			if (records === 0) return;
 			scrolled -= records * WHEEL_PER_RECORD;
-			flipTo(front + Math.max(-3, Math.min(3, records)));
+			void flipTo(front + Math.max(-3, Math.min(3, records)));
 		};
 		node.addEventListener('wheel', onWheel, { passive: false });
 		return () => node.removeEventListener('wheel', onWheel);
 	}
 
 	function flipOnKey(event: KeyboardEvent) {
-		const isElsewhere = (event.target as Element).closest?.('input, dialog');
+		const isElsewhere = event.target instanceof Element && event.target.closest('input, dialog');
 		const step = STEPS[event.key];
 		if (!step || isElsewhere || event.ctrlKey || event.altKey || event.metaKey) return;
 		event.preventDefault();
-		flipTo(front + step);
+		void flipTo(front + step);
 	}
 
 	const keepInView = (isCurrent: boolean) => (node: HTMLElement) => {

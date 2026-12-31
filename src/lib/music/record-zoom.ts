@@ -1,5 +1,7 @@
 export type Place = { x: number; y: number; scale: number };
 
+type ZoomFrame = Keyframe & { offset: number };
+
 const FRAMES = 40;
 const FLIGHT_THROUGH_THE_HOLE = Math.log(2.6);
 const SPEED_AT_THE_LINK = 5;
@@ -18,12 +20,12 @@ function glide(from: number, to: number, startSpeed: number, endSpeed: number, t
 	);
 }
 
-const toFrame = (offset: number, { x, y, scale }: Place): Keyframe => ({
+const toFrame = (offset: number, { x, y, scale }: Place): ZoomFrame => ({
 	offset,
 	transform: `translate(${x}px, ${y}px) scale(${scale})`
 });
 
-export const zoomFromLink = (link: Place, endSpeed: number): Keyframe[] =>
+export const zoomFromLink = (link: Place, endSpeed: number): ZoomFrame[] =>
 	Array.from({ length: FRAMES + 1 }, (_, frame) => {
 		const t = progressOf(frame);
 		const distanceLeft = 1 - easeInAndOut(t);
@@ -54,7 +56,7 @@ export function zoomFromLinkThenDrift(
 	const zoomShare = zoomTime / (zoomTime + driftTime);
 	const zoom = zoomFromLink(link, speedOfDrift(1, zoomTime));
 	return [
-		...zoom.map((frame) => ({ ...frame, offset: (frame.offset as number) * zoomShare })),
+		...zoom.map((frame) => ({ ...frame, offset: frame.offset * zoomShare })),
 		toFrame(1, { x: 0, y: 0, scale: scaleAfterDrift(driftTime) })
 	];
 }

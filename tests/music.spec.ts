@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { albums } from '../src/lib/music/albums.ts';
 import { findCrates, GROUPINGS, parseAddress, START, toPath } from '../src/lib/music/browse.ts';
-import type { Album } from '../src/lib/music/collection.ts';
 import { toLabelLines } from '../src/lib/music/note.ts';
 import { expect, test } from './fixtures.ts';
-
-const albums: Album[] = JSON.parse(readFileSync('src/lib/music/albums.json', 'utf8'));
 
 const crateLinks = (page: Page) => page.getByRole('list', { name: 'Crates' }).getByRole('link');
 
@@ -251,7 +248,10 @@ test('lays out the whole crate without moving a control', async ({ page }) => {
 	const controls = page.getByRole('banner').getByRole('link').or(page.getByRole('switch'));
 	const findPlaces = () =>
 		controls.evaluateAll((nodes) =>
-			nodes.map((node) => [node.textContent.trim(), node.getBoundingClientRect().toJSON()])
+			nodes.map((node) => {
+				const { x, y, width, height } = node.getBoundingClientRect();
+				return { name: node.textContent.trim(), x, y, width, height };
+			})
 		);
 	const placesInCrate = await findPlaces();
 	await page.getByRole('link', { name: 'Grid' }).click();
@@ -718,7 +718,7 @@ test.describe('an open record', () => {
 				new Promise<string>((resolve) => {
 					const look = () => {
 						const dialog = document.querySelector('dialog');
-						if (dialog && !dialog.open) resolve(dialog.textContent!.replace(/\s+/g, ''));
+						if (dialog && !dialog.open) resolve(dialog.textContent.replace(/\s+/g, ''));
 						else requestAnimationFrame(look);
 					};
 					look();

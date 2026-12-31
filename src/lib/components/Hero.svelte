@@ -32,7 +32,7 @@
 		</div>
 	</div>
 
-	<p class="mt-8 max-w-2xl text-lg leading-relaxed text-ice/90">
+	<p class="mt-8 max-w-2xl text-lg/relaxed text-ice/90">
 		Staff Software Engineer with 10 years of full-stack experience, specializing in UI architecture
 		and the integration layer between frontends and backend services. Spent seven years as the sole
 		UI engineer at a robotics integrations software company, owning front-end architecture, testing
@@ -59,7 +59,7 @@
 				href="https://linkedin.com/in/mileswells"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="flex min-w-0 items-center gap-2 rounded-full py-2.5 pr-4 pl-4 text-azure hover:bg-cobalt/25 hover:text-cyan"
+				class="flex min-w-0 items-center gap-2 rounded-full px-4 py-2.5 text-azure hover:bg-cobalt/25 hover:text-cyan"
 			>
 				<LinkedInIcon />
 
@@ -71,7 +71,7 @@
 			<a
 				href={asset('/miles-wells-resume.pdf')}
 				download
-				class="flex min-w-0 items-center gap-2 rounded-full py-2.5 pr-4 pl-4 text-azure hover:bg-cobalt/25 hover:text-cyan"
+				class="flex min-w-0 items-center gap-2 rounded-full px-4 py-2.5 text-azure hover:bg-cobalt/25 hover:text-cyan"
 			>
 				<DownloadIcon />
 
@@ -82,7 +82,7 @@
 		<Pill>
 			<a
 				href={resolve('/sweet-tunes')}
-				class="flex min-w-0 items-center gap-2 rounded-full py-2.5 pr-4 pl-4 text-azure hover:bg-cobalt/25 hover:text-cyan"
+				class="flex min-w-0 items-center gap-2 rounded-full px-4 py-2.5 text-azure hover:bg-cobalt/25 hover:text-cyan"
 			>
 				<DiscIcon />
 

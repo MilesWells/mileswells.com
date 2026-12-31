@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
-import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { albums } from '../../src/lib/music/albums.ts';
 import type { Album } from '../../src/lib/music/collection.ts';
 import { CACHE_DIR_OUTSIDE_REPO, cachedFetch, requestCount } from './cached-fetch.ts';
 import { fetchMasterIdsByReleaseId } from './discogs.ts';
@@ -50,7 +51,6 @@ async function downloadFirstFrontCover(entities: Entity[]): Promise<string | nul
 	return null;
 }
 
-const albums: Album[] = JSON.parse(await readFile('src/lib/music/albums.json', 'utf8'));
 const masterIds = await fetchMasterIdsByReleaseId();
 
 const masterUrl = ({ copies }: Album) => {

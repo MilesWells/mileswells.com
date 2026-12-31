@@ -53,7 +53,7 @@
 		const before = from?.route.id === '/sweet-tunes' ? parseAddress(from.url.searchParams) : null;
 		wasOpenedHere = before !== null && !before.albumId;
 		isPuttingBack = false;
-		if (before) moveLostFocusToNewView(before);
+		if (before) void moveLostFocusToNewView(before);
 	});
 
 	function isFocusLost() {
@@ -80,7 +80,7 @@
 	const openAlbum = $derived(albums.find((album) => album.id === address.albumId));
 
 	$effect(() => {
-		if (openCrate) loadTracklists();
+		if (openCrate) void loadTracklists();
 	});
 
 	const shownInOrder = $derived(
@@ -104,7 +104,7 @@
 		if (isPuttingBack) return;
 		isPuttingBack = true;
 		if (wasOpenedHere) history.back();
-		else goto(resolve(toPath({ ...address, albumId: null })), { replaceState: true });
+		else void goto(resolve(toPath({ ...address, albumId: null })), { replaceState: true });
 	}
 </script>
 

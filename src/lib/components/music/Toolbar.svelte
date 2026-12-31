@@ -45,7 +45,7 @@
 		dropPendingSearch();
 		if (search === address.search) return;
 		const isNewSearch = address.search === '';
-		goto(linkTo({ search }), {
+		void goto(linkTo({ search }), {
 			replaceState: !isNewSearch,
 			keepFocus: true,
 			noScroll: true

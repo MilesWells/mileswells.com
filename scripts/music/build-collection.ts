@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { z } from 'zod';
 import {
 	GENRE_CRATES,
 	type Album,
@@ -25,10 +26,15 @@ import {
 	type MasterOrRelease
 } from './discogs.ts';
 
-type ExportRow = Record<
-	'Artist' | 'Title' | 'Label' | 'Format' | 'Released' | 'release_id',
-	string
->;
+const ExportRow = z.object({
+	Artist: z.string(),
+	Title: z.string(),
+	Label: z.string(),
+	Format: z.string(),
+	Released: z.string(),
+	release_id: z.string()
+});
+type ExportRow = z.infer<typeof ExportRow>;
 
 function parseCsv(csv: string): ExportRow[] {
 	const [header, ...rows] = csv
@@ -42,7 +48,7 @@ function parseCsv(csv: string): ExportRow[] {
 		);
 	return rows.map((row) => {
 		if (row.length !== header.length) throw new Error(`Cannot read this CSV row: ${row.join()}`);
-		return Object.fromEntries(header.map((name, i) => [name, row[i]])) as ExportRow;
+		return ExportRow.parse(Object.fromEntries(header.map((name, i) => [name, row[i]])));
 	});
 }
 
