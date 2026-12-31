@@ -130,6 +130,40 @@ for (const { change, linkName, moved } of [
 	});
 }
 
+test('keeps the same album in front of each crate as the shuffle starts', async ({ page }) => {
+	await openPageAndWaitForItsScript(page, '/music');
+	await expect(page.locator('main [data-piece^="album "]')).toHaveCount(albums.length);
+	await page.evaluate(() =>
+		Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
+	);
+	const inFrontBeforeAndAfter = page.evaluate(() => {
+		const frontCovers = [...document.querySelectorAll('main .cover:first-child')];
+		const points = frontCovers
+			.map((cover) => cover.getBoundingClientRect())
+			.map(({ left, top, width, height }) => [left + width / 2, top + height / 4] as const)
+			.filter(([x, y]) => x < innerWidth && y < innerHeight);
+		const readAlbumsInFront = () =>
+			points.map(
+				([x, y]) =>
+					document
+						.elementsFromPoint(x, y)
+						.map((element) => element.closest<HTMLElement>('[data-piece^="album "]'))
+						.find(Boolean)?.dataset.piece
+			);
+		const before = readAlbumsInFront();
+		return new Promise<(string | undefined)[][]>((resolve) => {
+			requestAnimationFrame(function look() {
+				if (frontCovers[0].isConnected) requestAnimationFrame(look);
+				else resolve([before, readAlbumsInFront()]);
+			});
+		});
+	});
+	await page.getByRole('link', { name: 'Decade' }).click();
+	const [before, after] = await inFrontBeforeAndAfter;
+	expect(before).toContain('album 10cc-deceptive-bends');
+	expect(after).toEqual(before);
+});
+
 test('flips records by wheel and by drag', async ({ page }) => {
 	await page.goto('/music?crate=prog');
 	await expect(frontRecord(page)).toHaveText('Alpha');
