@@ -6,7 +6,7 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import noComments from './eslint/no-comments.js';
+import standard from '@ai-standard/checks/eslint';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -39,8 +39,8 @@ export default defineConfig(
 	},
 	{
 		files: [...SCRIPTS, ...STYLESHEETS],
-		plugins: { site: noComments },
-		rules: { 'site/no-comments': 'error' }
+		plugins: { standard },
+		rules: { 'standard/no-comments': 'error' }
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
