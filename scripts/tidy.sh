@@ -39,6 +39,8 @@ process_start_ticks() {
   sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20
 }
 
+CLEANED_BRANCHES=()
+
 declare -A IN_WORKTREE
 while IFS=$'\t' read -r path branch lock; do
   IN_WORKTREE[$branch]=1
@@ -70,7 +72,10 @@ while IFS=$'\t' read -r path branch lock; do
   fi
   echo "worktree $path"
   run git worktree remove "$path"
-  [[ $branch != "(detached)" ]] && run git branch -D "$branch" >/dev/null
+  if [[ $branch != "(detached)" ]]; then
+    run git branch -D "$branch" >/dev/null
+    CLEANED_BRANCHES+=("$branch")
+  fi
   unset "IN_WORKTREE[$branch]"
 done < <(git worktree list --porcelain | awk -v OFS='\t' '
   /^worktree / { path = substr($0, 10); branch = ""; lock = "" }
@@ -86,4 +91,7 @@ for b in $(git for-each-ref --format='%(refname:short)' refs/heads); do
   is_finished "$b" || continue
   echo "branch $b"
   run git branch -D "$b" >/dev/null
+  CLEANED_BRANCHES+=("$b")
 done
+
+node scripts/tidy/update-issues.ts ${DRY:+--dry-run} -- "${CLEANED_BRANCHES[@]}"
