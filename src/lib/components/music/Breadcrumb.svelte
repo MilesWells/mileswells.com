@@ -11,7 +11,7 @@
 
 		{#if openCrate}
 			<li>
-				<a href={resolve(toPath({ ...address, crateId: null, search: '' }))}>All crates</a>
+				<a href={resolve(toPath({ ...address, crateId: null, search: '' }))}>All Crates</a>
 			</li>
 
 			<li aria-current="page">{openCrate.name}</li>

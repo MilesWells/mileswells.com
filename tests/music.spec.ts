@@ -304,7 +304,7 @@ test('waits for a pause in typing before it searches, and lets a click overtake 
 	await page.clock.runFor(100);
 	await expect(page).toHaveURL('/sweet-tunes?q=rush2');
 	await search.fill('rush');
-	await page.getByRole('link', { name: 'All crates' }).click();
+	await page.getByRole('link', { name: 'All Crates' }).click();
 	await page.clock.runFor(1000);
 	await expect(page).toHaveURL('/sweet-tunes');
 	await expect(search).toHaveValue('');
@@ -312,7 +312,7 @@ test('waits for a pause in typing before it searches, and lets a click overtake 
 
 test('returns from an open crate to all the crates', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
-	await page.getByRole('link', { name: 'All crates' }).click();
+	await page.getByRole('link', { name: 'All Crates' }).click();
 	await expect(page).toHaveURL('/sweet-tunes');
 	await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
 });
@@ -343,7 +343,7 @@ test('asks at once for covers as large on the way back to the shelf as in the op
 		);
 	const sizesInCrate = await readCoverSizes();
 	expect(Object.keys(sizesInCrate).length).toBeGreaterThan(5);
-	await page.getByRole('link', { name: 'All crates' }).click();
+	await page.getByRole('link', { name: 'All Crates' }).click();
 	await expect(crateLinks(page).first()).toBeVisible();
 	expect(await readCoverSizes()).toMatchObject(sizesInCrate);
 	const lazyAlbums = await page
@@ -370,7 +370,7 @@ test('starts the way back to the shelf with the front record as bright as in the
 				});
 			})
 	);
-	await page.getByRole('link', { name: 'All crates' }).click();
+	await page.getByRole('link', { name: 'All Crates' }).click();
 	expect(await shadeAtStart).toBeLessThan(0.05);
 });
 
@@ -378,7 +378,7 @@ for (const { change, url, linkName } of [
 	{
 		change: 'a crate goes back to the shelf',
 		url: '/sweet-tunes?crate=prog',
-		linkName: 'All crates'
+		linkName: 'All Crates'
 	},
 	{ change: 'the grouping changes', url: '/sweet-tunes', linkName: 'Decade' }
 ]) {
