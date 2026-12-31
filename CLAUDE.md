@@ -10,7 +10,7 @@ This repo is public, and so are its issues. Keep credentials, account names, and
 
 ### Planning
 
-Plan work that spans more than one PR with poteto-mode's multi-phase-plan playbook, and deliver it with its autopilot-stack playbook as one linear stack of small PRs. Write the plan as one GitHub issue that lists the PRs in stack order; each PR links the issue.
+Plan work that spans more than one PR with poteto-mode's multi-phase-plan playbook, and deliver it with its autopilot-stack playbook as one linear stack of small PRs. Write the plan as one GitHub issue that lists the PRs in stack order; each PR links the issue. Start each step with its PR number, as in `1. [ ] #63. Keep the scrollbar off`, and start the PR description with `Part of #<plan>`. `pnpm tidy` ticks these steps, and closes the plan once every step is merged and cleaned up. A PR that finishes a single issue says `Fixes #<issue>`, because GitHub does not close issues from a merge into a feature branch.
 
 ### Questions and decisions
 
@@ -38,7 +38,7 @@ Save the final output of every `/pstack:teach` and `/mattpocock-skills:teach` ru
 - `pnpm format` — prettier --write
 - `pnpm build` — static build into `build/`
 - `pnpm test:browser` — build the site and drive it in Chrome (needs Google Chrome)
-- `pnpm tidy` — remove the worktrees and branches of merged work; `pnpm tidy:dry-run` prints what it would remove
+- `pnpm tidy` — remove the worktrees and branches of merged work, then tick and close the GitHub issues that work finished; `pnpm tidy:dry-run` prints what it would do
 - `pnpm music:data` — regenerate the collection data from `discogs-export.csv` and `scripts/music/curation.ts` (needs a Discogs token in `.env` for records it has not fetched before)
 - `pnpm music:covers` — collect the covers after `pnpm music:data` (needs `ffmpeg`). To supply a cover yourself, save it as `cover-photos/<album id>.jpg`. `src/lib/music/missing-covers.json` lists the albums without one
 - `python3 scripts/build_resume.py` — regenerate `static/miles-wells-resume.pdf` (needs `reportlab`)
@@ -105,7 +105,7 @@ In the rules below, the base branch is the feature branch when the work has one,
 - Fix review comments on the same branch and push again.
 - Force-pushing a pull request branch with a lease is fine, also while it is under review, such as after a rebase. Name the remote head you expect: `git push --force-with-lease=refs/heads/<branch>:<remote head> origin <branch>`. Never use a plain `--force`, and never force-push `main` or a feature branch.
 - Do not deploy unless asked.
-- When the work is complete, run `pnpm tidy` to free the disk that finished work holds. It removes the worktrees and branches of merged work. Report what it kept and why.
+- When the work is complete, run `pnpm tidy` to free the disk that finished work holds. It removes the worktrees and branches of merged work, and it updates and closes the issues that the work finished. Report what it kept and why.
 - After you push and open the pull request, leave your worktree with `ExitWorktree` and `action: "keep"`. That releases the session's lock on the worktree, so `pnpm tidy` can remove it once the pull request merges, without waiting for this session to end. To fix review comments later, enter it again with `EnterWorktree` and its `path`.
 
 ## Agent skills
