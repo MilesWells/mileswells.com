@@ -85,7 +85,14 @@ test('flips records by wheel and by drag', async ({ page }) => {
 	await page.mouse.move(x, y);
 	await page.mouse.wheel(0, 60);
 	await expect(frontRecord(page)).toHaveText('Automatic Man');
+	const pageOverflow = () =>
+		page.evaluate(() => {
+			const { scrollHeight, clientHeight } = document.documentElement;
+			return scrollHeight - clientHeight;
+		});
 	await page.mouse.down();
+	await page.mouse.move(x, y + 245, { steps: 5 });
+	expect(await pageOverflow(), 'a half-flipped record adds no empty page').toBe(0);
 	await page.mouse.move(x, y + 280, { steps: 5 });
 	await page.mouse.up();
 	await expect(frontRecord(page)).toHaveText('Six Degrees Of Inner Turbulence');
@@ -140,6 +147,13 @@ test('finds a record from the first page and returns to the crates', async ({ pa
 	await page.getByRole('searchbox').fill('no such record');
 	await page.getByRole('link', { name: 'Show the whole collection' }).click();
 	await expect(crateLinks(page).first()).toBeVisible();
+});
+
+test('returns from an open crate to all the crates', async ({ page }) => {
+	await page.goto('/music?crate=prog');
+	await page.getByRole('link', { name: 'All crates' }).click();
+	await expect(page).toHaveURL('/music');
+	await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
 });
 
 test('opens the same place from its link, and Back leaves it', async ({ page }) => {

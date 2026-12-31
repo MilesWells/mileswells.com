@@ -158,6 +158,7 @@
 		display: flex;
 		flex-direction: column;
 		height: 100dvh;
+		overflow: clip;
 	}
 
 	.sweet-tunes[data-motion='reduced'] :global(*) {
