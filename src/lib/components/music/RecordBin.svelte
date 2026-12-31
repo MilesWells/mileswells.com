@@ -245,10 +245,6 @@
 				{/if}
 			</a>
 		{/each}
-
-		<div class="front-board">
-			<b>{crate.name}</b>
-		</div>
 	</div>
 
 	<div class="caption">
@@ -329,31 +325,6 @@
 		transition:
 			transform 0.65s cubic-bezier(0.3, 1.2, 0.4, 1),
 			opacity 0.4s;
-	}
-
-	.front-board {
-		z-index: 300;
-		display: grid;
-		grid-area: 1 / 1;
-		place-items: center;
-		width: calc(var(--record) * 1.22);
-		height: 74px;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 50%, transparent);
-		border-bottom-width: 4px;
-		border-radius: 6px;
-		background: var(--crate-board);
-		box-shadow:
-			0 -14px 30px rgb(4 8 22 / 0.65),
-			0 24px 50px color-mix(in srgb, var(--color-cobalt) 28%, transparent);
-		pointer-events: none;
-	}
-
-	.front-board b {
-		padding: 0.25rem 1.3rem;
-		border-radius: 3px;
-		background: var(--color-amber);
-		color: var(--color-space-950);
-		font: 700 1.05rem var(--font-display);
 	}
 
 	.caption {

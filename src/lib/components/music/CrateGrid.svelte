@@ -65,7 +65,6 @@
 	a {
 		display: block;
 		aspect-ratio: 1;
-		background: color-mix(in srgb, var(--color-cobalt) 10%, transparent);
 		transition: translate 0.25s;
 	}
 
