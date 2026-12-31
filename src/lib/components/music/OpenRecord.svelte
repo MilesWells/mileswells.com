@@ -5,6 +5,7 @@
 	import { onNavigate } from '$app/navigation';
 	import { parseAddress } from '$lib/music/browse';
 	import type { Album, Format } from '$lib/music/collection';
+	import { CLOSE_UP_SIZES } from '$lib/music/covers';
 	import {
 		closeNoteToCrate,
 		closeSleeveToCrate,
@@ -145,7 +146,7 @@
 				duration: moveTime(SLEEVE_FLIGHT_TIME)
 			}}
 		>
-			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" loadsFirst isCloseUp />
+			<Sleeve {album} sizes={CLOSE_UP_SIZES} loadsFirst isCloseUp />
 		</div>
 	</div>
 

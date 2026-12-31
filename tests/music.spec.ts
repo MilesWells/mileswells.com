@@ -57,6 +57,8 @@ test.describe('crates', () => {
 	});
 });
 
+const LONGER_THAN_FOCUS_RESTS = 400;
+
 const frontRecord = (page: Page) => page.locator('main p[aria-live] b');
 
 const openPageAndWaitForItsScript = (page: Page, url: string) =>
@@ -281,16 +283,50 @@ test('loads the front record of the next crate before the records deep in this o
 test.describe('on a high-density screen', () => {
 	test.use({ deviceScaleFactor: 3 });
 
-	test('loads the largest cover only for the open record', async ({ page }) => {
-		const requested: string[] = [];
-		page.on('request', (request) => requested.push(request.url()));
-		const findLargest = () => requested.filter((url) => url.endsWith('-1200.webp'));
+	function watchLargestCovers(page: Page) {
+		const largest: string[] = [];
+		page.on('request', (request) => {
+			const albumId = request.url().match(/([^/]+)-1200\.webp$/)?.[1];
+			if (albumId) largest.push(albumId);
+		});
+		return largest;
+	}
+
+	for (const layout of ['crate', 'grid']) {
+		test(`loads the largest cover once, from the press that opens its record in a ${layout}`, async ({
+			page
+		}) => {
+			const largest = watchLargestCovers(page);
+			await page.clock.install();
+			await openPageAndWaitForItsScript(page, `/sweet-tunes?crate=prog&layout=${layout}`);
+			await page.getByRole('link', { name: 'Asia, Alpha' }).hover();
+			await page.waitForTimeout(LONGER_THAN_FOCUS_RESTS);
+			expect(largest).toEqual([]);
+			const holdFocusTimer = async () =>
+				page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+			await holdFocusTimer();
+			await page.mouse.down();
+			await expect.poll(() => largest).toEqual(['asia-alpha']);
+			await expect(openRecord(page)).toHaveCount(0);
+			await page.clock.resume();
+			await page.mouse.up();
+			await expect(openRecord(page).locator('img')).toHaveJSProperty('complete', true);
+			await page.waitForTimeout(LONGER_THAN_FOCUS_RESTS);
+			expect(largest).toEqual(['asia-alpha']);
+		});
+	}
+
+	test('loads the largest cover where focus rests, not for the records it passes', async ({
+		page
+	}) => {
+		const largest = watchLargestCovers(page);
 		await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
-		expect(findLargest()).toEqual([]);
-		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
-		const cover = openRecord(page).locator('img');
-		await expect(cover).toHaveJSProperty('complete', true);
-		expect(findLargest()).toEqual([expect.stringContaining('asia-alpha-1200.webp')]);
+		const record = page.locator('.record[tabindex="0"]');
+		await record.focus();
+		for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+		await expect(record).toBeFocused();
+		const restingAlbumId = (await record.getAttribute('data-piece'))!.replace('album ', '');
+		await expect.poll(() => largest).toEqual([restingAlbumId]);
 	});
 
 	test('loads the smallest cover for a record deep in a crate', async ({ page }) => {

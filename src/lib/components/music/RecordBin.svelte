@@ -7,6 +7,7 @@
 	import { LAYERS_BETWEEN_NEIGHBORS } from '$lib/music/arrangement';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
+	import { loadCloseUpCoverOnPressOrRestingFocus } from '$lib/music/covers';
 	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { motion, moveTime } from '$lib/music/motion.svelte';
 	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
@@ -206,6 +207,7 @@
 				style:pointer-events={opacity < 0.3 ? 'none' : 'auto'}
 				tabindex={index === front ? 0 : -1}
 				aria-label="{album.artist}, {album.title}"
+				{@attach loadCloseUpCoverOnPressOrRestingFocus(album)}
 				onclick={(event) => openFrontRecordOrFlipTo(event, index)}
 			>
 				{#if address.albumId !== album.id}
