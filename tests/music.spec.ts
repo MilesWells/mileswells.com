@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { findCrates, GROUPINGS, parseAddress, START, toPath } from '../src/lib/music/browse.ts';
 import type { Album } from '../src/lib/music/collection.ts';
+import { toLabelLines } from '../src/lib/music/note.ts';
 import { expect, test } from './fixtures.ts';
 
 const albums: Album[] = JSON.parse(readFileSync('src/lib/music/albums.json', 'utf8'));
@@ -41,6 +42,7 @@ test.describe('crates', () => {
 			grouping: 'decade',
 			crateId: '1970s',
 			layout: 'grid',
+			albumId: 'wings-london-town',
 			format: 'cd',
 			hasNote: true,
 			search: 'up & away'
@@ -53,16 +55,22 @@ test.describe('crates', () => {
 
 const frontRecord = (page: Page) => page.locator('main p[aria-live] b');
 
+const openPageAndWaitForItsScript = (page: Page, url: string) =>
+	page.goto(url, { waitUntil: 'networkidle' });
+
 test('reaches the last album of a crate with the keyboard', async ({ page }) => {
-	await page.goto('/music');
+	await openPageAndWaitForItsScript(page, '/music');
 	await crateLinks(page).filter({ hasText: 'Prog' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL('/music?crate=prog');
+	await expect(page.getByRole('link', { name: 'Asia, Alpha' })).toBeFocused();
 	await expect(frontRecord(page)).toHaveText('Alpha');
 	await page.keyboard.press('ArrowRight');
 	await expect(frontRecord(page)).toHaveText('Automatic Man');
 	await page.keyboard.press('End');
 	await expect(frontRecord(page)).toHaveText('Union');
+	await page.goBack();
+	await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
 });
 
 test('flips records by wheel and by drag', async ({ page }) => {
@@ -77,16 +85,24 @@ test('flips records by wheel and by drag', async ({ page }) => {
 	await page.mouse.move(x, y + 280, { steps: 5 });
 	await page.mouse.up();
 	await expect(frontRecord(page)).toHaveText('Six Degrees Of Inner Turbulence');
+	await page.keyboard.press('Enter');
+	await expect(openRecord(page)).toBeVisible();
 });
 
 test.describe('on a short window', () => {
 	test.use({ viewport: { width: 812, height: 375 } });
 	test.skip(({ hasTouch }) => !hasTouch, 'a phone on its side');
 
-	test('shows a useful part of the crate', async ({ page }) => {
+	test('shows a useful part of the crate and the tracks', async ({ page }) => {
 		await page.goto('/music?crate=prog');
-		const record = page.getByRole('button', { name: 'Asia, Alpha' });
-		await expect(record).toBeVisible();
+		const record = page.getByRole('link', { name: 'Asia, Alpha' });
+		await record.click();
+		await expect(openRecord(page)).toBeVisible();
+		const track = openRecord(page).getByRole('listitem').filter({ hasText: "Don't Cry" });
+		await track.scrollIntoViewIfNeeded();
+		await expect(track).toBeInViewport({ ratio: 1 });
+		await page.keyboard.press('Escape');
+		await expect(openRecord(page)).toHaveCount(0);
 		expect((await record.boundingBox())!.height).toBeGreaterThan(120);
 	});
 });
@@ -148,4 +164,101 @@ test('fits the screen without sideways scrolling', async ({ page }) => {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBe(0);
+});
+
+const openRecord = (page: Page) => page.getByRole('dialog');
+
+test.describe('an open record', () => {
+	const inCrate = '/music?by=artist&crate=elton-john';
+	const signed = `${inCrate}&record=elton-john-goodbye-yellow-brick-road`;
+	const note = 'SignedbyNigelOlsson.';
+
+	test('opens from the crate with its tracks, and Back puts it away', async ({ page }) => {
+		await page.goto('/music?crate=prog');
+		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
+		await expect(openRecord(page)).toContainText('Asia · 1983');
+		await expect(
+			openRecord(page).getByRole('listitem').filter({ hasText: "Don't Cry" })
+		).toBeVisible();
+		await page.goBack();
+		await expect(openRecord(page)).toHaveCount(0);
+		await expect(page).toHaveURL('/music?crate=prog');
+	});
+
+	test('returns the focus to its crate after Escape', async ({ page }) => {
+		await page.goto('/music?crate=prog');
+		const record = page.getByRole('link', { name: 'Asia, Alpha' });
+		await record.press('Enter');
+		await expect(openRecord(page).getByRole('button', { name: 'Put it back' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(openRecord(page)).toHaveCount(0);
+		await expect(record).toBeFocused();
+	});
+
+	test('opens again while it closes', async ({ page }) => {
+		await page.goto('/music?crate=prog');
+		const record = page.getByRole('link', { name: 'Asia, Alpha' });
+		await record.press('Enter');
+		const putBack = openRecord(page).getByRole('button', { name: 'Put it back' });
+		await expect(putBack).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(record).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(putBack).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(openRecord(page)).toHaveCount(0);
+	});
+
+	test('goes back one page after a double click', async ({ page }) => {
+		await page.goto('/music');
+		await crateLinks(page).filter({ hasText: 'Prog' }).click();
+		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
+		await openRecord(page).getByRole('button', { name: 'Put it back' }).dblclick();
+		await expect(openRecord(page)).toHaveCount(0);
+		await expect(page).toHaveURL('/music?crate=prog');
+	});
+
+	test('opens from its own link and closes to its crate', async ({ page }) => {
+		await page.goto(signed);
+		await openRecord(page).getByRole('button', { name: 'Put it back' }).click();
+		await expect(openRecord(page)).toHaveCount(0);
+		await expect(page).toHaveURL(inCrate);
+		await expect(frontRecord(page)).toHaveText('Goodbye Yellow Brick Road');
+	});
+
+	test('shows a note only with the copy that carries it', async ({ page }) => {
+		await page.goto(signed);
+		const noteText = openRecord(page).getByText(/Signed by\s*Nigel Olsson\./);
+		const copies = openRecord(page).getByRole('list', { name: 'Copies' }).getByRole('button');
+		await expect(noteText).toBeVisible();
+		await copies.nth(1).click();
+		await expect(noteText).toHaveCount(0);
+		await copies.nth(0).click();
+		await expect(noteText).toBeVisible();
+	});
+
+	test('sends the note back to the cover when the other copy is selected', async ({ page }) => {
+		await page.goto(signed);
+		await openRecord(page).getByRole('button', { name: 'Club' }).click();
+		const flightStart = page.evaluate(
+			(text) =>
+				new Promise<string>((resolve) => {
+					const look = () => {
+						const dialog = document.querySelector('dialog');
+						if (dialog && !dialog.open) resolve(dialog.textContent!.replace(/\s+/g, ''));
+						else requestAnimationFrame(look);
+					};
+					look();
+				}).then((shown) => shown.includes(text)),
+			note
+		);
+		await page.keyboard.press('Escape');
+		expect(await flightStart).toBe(true);
+	});
+});
+
+test('splits a short note into label lines, and refuses a long one', ({ viewport }) => {
+	test.skip(viewport!.width < 640, 'no browser, so one project is enough');
+	expect(toLabelLines('Signed by Nigel Olsson.')).toEqual(['Signed by', 'Nigel Olsson.']);
+	expect(toLabelLines('Found in a box that my uncle left behind')).toBeNull();
 });

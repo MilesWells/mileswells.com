@@ -1,15 +1,24 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
+	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
 	import RecordBin from '$lib/components/music/RecordBin.svelte';
 	import Shelf from '$lib/components/music/Shelf.svelte';
 	import Toolbar from '$lib/components/music/Toolbar.svelte';
 	import WarpStars from '$lib/components/music/WarpStars.svelte';
 	import { albums } from '$lib/music/albums';
-	import { findCrates, findOpenCrate, parseAddress, START, toPath } from '$lib/music/browse';
+	import {
+		findCrates,
+		findOpenCrate,
+		parseAddress,
+		START,
+		toPath,
+		type Address
+	} from '$lib/music/browse';
+	import { loadTracklists } from '$lib/music/tracklists';
 
 	const artistCount = new Set(albums.map(({ artist }) => artist).filter((a) => a !== 'Various'))
 		.size;
@@ -20,13 +29,48 @@
 	onMount(() => (isHydrated = true));
 
 	let isArrival = $state(true);
-	afterNavigate(({ type }) => {
+	let wasOpenedHere = false;
+	let isPuttingBack = false;
+	let main: HTMLElement;
+	afterNavigate(({ type, from }) => {
 		if (type !== 'enter') isArrival = false;
+		const before = from?.route.id === '/music' ? parseAddress(from.url.searchParams) : null;
+		wasOpenedHere = before !== null && !before.albumId;
+		isPuttingBack = false;
+		if (before) moveLostFocusToNewView(before);
 	});
+
+	function isFocusLost() {
+		const { activeElement } = document;
+		return activeElement === document.body || Boolean(activeElement?.closest('[inert]'));
+	}
+
+	async function moveLostFocusToNewView(before: Address) {
+		await tick();
+		if (!isFocusLost()) return;
+		const newView = main.querySelector(':scope > :not([inert])');
+		const crateLeft = newView?.querySelector<HTMLElement>(
+			`[data-crate="${CSS.escape(before.crateId ?? '')}"]`
+		);
+		const firstReachableLink = newView?.querySelector<HTMLElement>('a:not([tabindex="-1"])');
+		(crateLeft ?? firstReachableLink)?.focus();
+	}
 
 	const address = $derived(isHydrated ? parseAddress(page.url.searchParams) : PRERENDERED_ADDRESS);
 	const crates = $derived(findCrates(albums, address));
 	const openCrate = $derived(findOpenCrate(crates, address));
+	const openAlbum = $derived(albums.find((album) => album.id === address.albumId));
+
+	$effect(() => {
+		if (openCrate) loadTracklists();
+	});
+
+	function putBack() {
+		if (isPuttingBack) return;
+		isPuttingBack = true;
+		if (wasOpenedHere) history.back();
+		else goto(resolve(toPath({ ...address, albumId: null })), { replaceState: true });
+	}
 </script>
 
 <svelte:head>
@@ -52,16 +96,16 @@
 		<Toolbar {address} {crates} hasOpenCrate={openCrate !== null} />
 	</header>
 
-	<main>
+	<main bind:this={main}>
 		{#if crates.length === 0 || (address.crateId && !openCrate)}
 			<p class="empty">
 				No records match. <a href={resolve(toPath(START))}>Show the whole collection</a>
 			</p>
 		{:else if openCrate && address.layout === 'grid'}
-			<CrateGrid crate={openCrate} />
+			<CrateGrid crate={openCrate} {address} />
 		{:else if openCrate}
 			{#key openCrate.id}
-				<RecordBin crate={openCrate} grouping={address.grouping} />
+				<RecordBin crate={openCrate} {address} />
 			{/key}
 		{:else}
 			<Shelf {crates} {address} {isArrival} />
@@ -69,8 +113,22 @@
 	</main>
 </div>
 
+{#each openAlbum ? [openAlbum] : [] as album (album.id)}
+	<OpenRecord {album} onclose={putBack} />
+{/each}
+
 <style>
+	@font-face {
+		font-family: 'Caveat Variable';
+		font-style: normal;
+		font-display: swap;
+		font-weight: 400 700;
+		src: url('@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2')
+			format('woff2-variations');
+	}
+
 	:global(:root:has(.sweet-tunes)) {
+		--font-note: 'Caveat Variable', cursive;
 		--crate-board: linear-gradient(#1b2c63, #0c1738);
 	}
 

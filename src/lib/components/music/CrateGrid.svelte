@@ -2,25 +2,33 @@
 	import { cubicInOut } from 'svelte/easing';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
-	import type { Crate } from '$lib/music/browse';
+	import { resolve } from '$app/paths';
+	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
+	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
-	let { crate }: { crate: Crate } = $props();
+	let { crate, address }: { crate: Crate; address: Address } = $props();
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<section aria-label={crate.name} tabindex="0" out:fade|global={{ duration: moveTime(300) }}>
+<section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
 	<ul role="list">
 		{#each crate.albums as album, appearanceOrder (album.id)}
 			<li animate:flip={{ duration: moveTime(650), easing: cubicInOut }}>
-				<div
-					in:receiveSleeve|global={{ key: album.id, appearanceOrder }}
-					out:sendSleeve|global={{ key: album.id }}
+				<a
+					href={resolve(toPath({ ...address, albumId: album.id }))}
+					aria-label="{album.artist}, {album.title}"
 				>
-					<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px" />
-				</div>
+					{#if address.albumId !== album.id}
+						<div
+							in:receiveSleeve|global={{ key: album.id, appearanceOrder }}
+							out:sendSleeve|global={{ key: album.id }}
+						>
+							<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px"><NoteTag {album} /></Sleeve>
+						</div>
+					{/if}
+				</a>
 
 				<b>{album.title}</b>
 
@@ -52,6 +60,17 @@
 		gap: 0.15rem;
 		min-width: 0;
 		font-size: 0.88rem;
+	}
+
+	a {
+		display: block;
+		aspect-ratio: 1;
+		background: color-mix(in srgb, var(--color-cobalt) 10%, transparent);
+		transition: translate 0.25s;
+	}
+
+	a:hover {
+		translate: 0 -6px;
 	}
 
 	b {

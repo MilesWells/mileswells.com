@@ -11,6 +11,7 @@ export type Address = {
 	grouping: Grouping;
 	crateId: string | null;
 	layout: Layout;
+	albumId: string | null;
 	format: Format | null;
 	hasNote: boolean;
 	search: string;
@@ -20,6 +21,7 @@ export const START: Address = {
 	grouping: 'genre',
 	crateId: null,
 	layout: 'bin',
+	albumId: null,
 	format: null,
 	hasNote: false,
 	search: ''
@@ -33,6 +35,7 @@ export function parseAddress(params: URLSearchParams): Address {
 		grouping: oneOf(GROUPINGS, params.get('by')) ?? START.grouping,
 		crateId: params.get('crate'),
 		layout: params.get('layout') === 'grid' ? 'grid' : 'bin',
+		albumId: params.get('record'),
 		format: oneOf(['vinyl', 'cd'], params.get('format')),
 		hasNote: params.has('notes'),
 		search: params.get('q') ?? ''
@@ -47,6 +50,7 @@ export function toPath(address: Address): '/music' | `/music?${string}` {
 	if (address.format) params.set('format', address.format);
 	if (address.hasNote) params.set('notes', '1');
 	if (address.search) params.set('q', address.search);
+	if (address.albumId) params.set('record', address.albumId);
 	return params.size > 0 ? `/music?${params}` : '/music';
 }
 

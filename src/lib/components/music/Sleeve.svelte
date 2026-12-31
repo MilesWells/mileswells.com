@@ -1,9 +1,10 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { asset } from '$app/paths';
 	import { hasCover } from '$lib/music/albums';
 	import type { Album } from '$lib/music/collection';
 
-	let { album, sizes }: { album: Album; sizes: string } = $props();
+	let { album, sizes, children }: { album: Album; sizes: string; children?: Snippet } = $props();
 
 	const isVinyl = $derived(album.copies.some((copy) => copy.format === 'vinyl'));
 	const cover = $derived(`/music/covers/${album.id}`);
@@ -29,6 +30,8 @@
 			{album.artist}
 		</p>
 	{/if}
+
+	{@render children?.()}
 </div>
 
 <style>
@@ -36,7 +39,6 @@
 		position: relative;
 		width: 100%;
 		aspect-ratio: 1;
-		overflow: hidden;
 		background: var(--color-space-900);
 		border-radius: 2px;
 		box-shadow:
@@ -49,6 +51,7 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+		border-radius: inherit;
 		object-fit: cover;
 	}
 

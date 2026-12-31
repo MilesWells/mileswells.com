@@ -1,14 +1,16 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { Spring } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
-	import type { Crate, Grouping } from '$lib/music/browse';
+	import { resolve } from '$app/paths';
+	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
 	import { motion, moveTime } from '$lib/music/motion.svelte';
+	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
-	let { crate, grouping }: { crate: Crate; grouping: Grouping } = $props();
+	let { crate, address }: { crate: Crate; address: Address } = $props();
 
 	const SHUFFLE_TIME = 700;
 	const PIXELS_PER_RECORD = 70;
@@ -27,7 +29,8 @@
 		End: Infinity
 	};
 
-	let frontAlbumId = $state<string>();
+	const linkedAlbumId = untrack(() => address.albumId);
+	let frontAlbumId = $state(linkedAlbumId);
 	let isShuffling = $state(false);
 	let stage: HTMLElement;
 
@@ -58,7 +61,7 @@
 	});
 
 	const sectionName = ({ artist, originalYear }: Album) =>
-		grouping === 'decade' ? String(originalYear ?? 'Year unknown') : artist;
+		address.grouping === 'decade' ? String(originalYear ?? 'Year unknown') : artist;
 
 	const sections = $derived.by(() => {
 		const found: { name: string; start: number; count: number }[] = [];
@@ -156,9 +159,11 @@
 		drag = null;
 	}
 
-	function flipOnClick(index: number) {
-		if (!wasDragged) flipTo(index);
-		wasDragged = false;
+	function openFrontRecordOrFlipTo(event: MouseEvent, index: number) {
+		const isKeyPress = event.detail === 0;
+		const endsDrag = wasDragged && !isKeyPress;
+		if (endsDrag || index !== front) event.preventDefault();
+		if (!endsDrag) flipTo(index);
 	}
 
 	function flipOnWheel(node: HTMLElement) {
@@ -214,9 +219,10 @@
 			{@const distance = index - position}
 			{@const { transform, opacity, brightness } = tip(distance)}
 
-			<button
-				type="button"
+			<a
 				class="record"
+				href={resolve(toPath({ ...address, albumId: album.id }))}
+				draggable="false"
 				style:transform
 				style:opacity
 				style:filter="brightness({brightness})"
@@ -224,18 +230,20 @@
 				style:pointer-events={opacity < 0.3 ? 'none' : 'auto'}
 				tabindex={index === front ? 0 : -1}
 				aria-label="{album.artist}, {album.title}"
-				onclick={() => flipOnClick(index)}
+				onclick={(event) => openFrontRecordOrFlipTo(event, index)}
 			>
-				<div
-					in:receiveSleeve|global={{
-						key: album.id,
-						appearanceOrder: haveFirstRecordsEntered ? undefined : index
-					}}
-					out:sendSleeve|global={{ key: album.id }}
-				>
-					<Sleeve {album} sizes="(max-width: 640px) 72vw, 430px" />
-				</div>
-			</button>
+				{#if address.albumId !== album.id}
+					<div
+						in:receiveSleeve|global={{
+							key: album.id,
+							appearanceOrder: haveFirstRecordsEntered ? undefined : index
+						}}
+						out:sendSleeve|global={{ key: album.id }}
+					>
+						<Sleeve {album} sizes="(max-width: 640px) 72vw, 430px"><NoteTag {album} /></Sleeve>
+					</div>
+				{/if}
+			</a>
 		{/each}
 
 		<div class="front-board">
@@ -311,9 +319,7 @@
 		grid-area: 1 / 1;
 		width: var(--record);
 		margin-bottom: 26px;
-		padding: 0;
-		border: 0;
-		background: none;
+		aspect-ratio: 1;
 		cursor: inherit;
 		transform-origin: 50% 100%;
 		will-change: transform;
