@@ -1,11 +1,12 @@
 export type Place = { x: number; y: number; scale: number };
 
 const FRAMES = 40;
-const FILLS_THE_SCREEN = Math.log(1);
-const FLOWN_THROUGH = Math.log(2.6);
+const FLIGHT_THROUGH_THE_HOLE = Math.log(2.6);
 const SPEED_AT_THE_LINK = 5;
-const SPEED_AS_IT_FILLS_THE_SCREEN = 1.3;
 const SPEED_THROUGH_THE_HOLE = 1.6;
+const DRIFT_PER_MILLISECOND = 0.00008;
+
+export const SPEED_WITHOUT_A_WAIT = 1.3;
 
 const progressOf = (frame: number) => frame / FRAMES;
 const easeInAndOut = (t: number) => t * t * (3 - 2 * t);
@@ -22,34 +23,41 @@ const toFrame = (offset: number, { x, y, scale }: Place): Keyframe => ({
 	transform: `translate(${x}px, ${y}px) scale(${scale})`
 });
 
-export const zoomFromLink = (link: Place): Keyframe[] =>
+export const zoomFromLink = (link: Place, endSpeed: number): Keyframe[] =>
 	Array.from({ length: FRAMES + 1 }, (_, frame) => {
 		const t = progressOf(frame);
 		const distanceLeft = 1 - easeInAndOut(t);
 		return toFrame(t, {
 			x: link.x * distanceLeft,
 			y: link.y * distanceLeft,
-			scale: Math.exp(
-				glide(
-					Math.log(link.scale),
-					FILLS_THE_SCREEN,
-					SPEED_AT_THE_LINK,
-					SPEED_AS_IT_FILLS_THE_SCREEN,
-					t
-				)
-			)
+			scale: Math.exp(glide(Math.log(link.scale), 0, SPEED_AT_THE_LINK, endSpeed, t))
 		});
 	});
 
-export const zoomThroughHole = (speedRatio: number): Keyframe[] =>
+export const zoomThroughHole = (startScale: number, startSpeed: number): Keyframe[] =>
 	Array.from({ length: FRAMES + 1 }, (_, frame) => {
 		const t = progressOf(frame);
-		const startSpeed = SPEED_AS_IT_FILLS_THE_SCREEN * speedRatio;
-		const scale = Math.exp(
-			glide(FILLS_THE_SCREEN, FLOWN_THROUGH, startSpeed, SPEED_THROUGH_THE_HOLE, t)
-		);
-		return toFrame(t, { x: 0, y: 0, scale });
+		const growth = glide(0, FLIGHT_THROUGH_THE_HOLE, startSpeed, SPEED_THROUGH_THE_HOLE, t);
+		return toFrame(t, { x: 0, y: 0, scale: startScale * Math.exp(growth) });
 	});
+
+export const scaleAfterDrift = (time: number) => 1 + DRIFT_PER_MILLISECOND * time;
+
+export const speedOfDrift = (scale: number, duration: number) =>
+	(DRIFT_PER_MILLISECOND / scale) * duration;
+
+export function zoomFromLinkThenDrift(
+	link: Place,
+	zoomTime: number,
+	driftTime: number
+): Keyframe[] {
+	const zoomShare = zoomTime / (zoomTime + driftTime);
+	const zoom = zoomFromLink(link, speedOfDrift(1, zoomTime));
+	return [
+		...zoom.map((frame) => ({ ...frame, offset: (frame.offset as number) * zoomShare })),
+		toFrame(1, { x: 0, y: 0, scale: scaleAfterDrift(driftTime) })
+	];
+}
 
 const HOLE_FRAMES = 80;
 const SPINDLE_HOLE = 0.01;
@@ -63,10 +71,4 @@ export function openHole(): { hole: Keyframe[]; viewThroughHole: Keyframe[] } {
 		hole: sizes.map((size) => ({ transform: `scale(${size})` })),
 		viewThroughHole: sizes.map((size) => ({ transform: `scale(${1 / size})` }))
 	};
-}
-
-export function joinZooms(first: Keyframe[], firstShare: number, second: Keyframe[]): Keyframe[] {
-	const place = (frames: Keyframe[], start: number, share: number) =>
-		frames.map((frame) => ({ ...frame, offset: start + (frame.offset as number) * share }));
-	return [...place(first, 0, firstShare), ...place(second, firstShare, 1 - firstShare).slice(1)];
 }

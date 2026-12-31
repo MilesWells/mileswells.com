@@ -12,13 +12,10 @@
 		$props();
 
 	const RECORDS_IN_CLEAR_VIEW = 4;
-	const RECORDS_SEEN_ON_ARRIVAL = 10;
 	const CRATES_IN_FIRST_DESKTOP_ROW = 5;
 	const PACKING = 3.5;
 
 	const toHowFarBack = (depth: number) => 1 - Math.exp(-depth / PACKING);
-
-	const shownCount = $derived(isArrival ? RECORDS_SEEN_ON_ARRIVAL : Infinity);
 
 	const hasNote = ({ copies }: Album) => copies.some((copy) => copy.note);
 </script>
@@ -33,7 +30,7 @@
 		<li style:--i={i}>
 			<a data-crate={crate.id} href={resolve(toPath({ ...address, crateId: crate.id }))}>
 				<span class="covers" aria-hidden="true">
-					{#each crate.albums.slice(0, shownCount) as album, depth (album.id)}
+					{#each crate.albums as album, depth (album.id)}
 						<span
 							class="cover"
 							data-piece="album {album.id}"
