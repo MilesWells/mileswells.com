@@ -40,6 +40,7 @@ test.describe('crates', () => {
 		const address = {
 			grouping: 'decade',
 			crateId: '1970s',
+			layout: 'grid',
 			format: 'cd',
 			hasNote: true,
 			search: 'up & away'
@@ -50,21 +51,69 @@ test.describe('crates', () => {
 	});
 });
 
+const frontRecord = (page: Page) => page.locator('main p[aria-live] b');
+
 test('reaches the last album of a crate with the keyboard', async ({ page }) => {
 	await page.goto('/music');
 	await crateLinks(page).filter({ hasText: 'Prog' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL('/music?crate=prog');
-	await page.getByRole('region', { name: 'Prog' }).focus();
+	await expect(frontRecord(page)).toHaveText('Alpha');
+	await page.keyboard.press('ArrowRight');
+	await expect(frontRecord(page)).toHaveText('Automatic Man');
 	await page.keyboard.press('End');
-	await expect(page.getByText('Yesterdays')).toBeInViewport();
+	await expect(frontRecord(page)).toHaveText('Union');
+});
+
+test('flips records by wheel and by drag', async ({ page }) => {
+	await page.goto('/music?crate=prog');
+	await expect(frontRecord(page)).toHaveText('Alpha');
+	const stage = (await page.getByRole('region', { name: 'Prog' }).boundingBox())!;
+	const [x, y] = [stage.x + stage.width / 2, stage.y + stage.height / 3];
+	await page.mouse.move(x, y);
+	await page.mouse.wheel(0, 60);
+	await expect(frontRecord(page)).toHaveText('Automatic Man');
+	await page.mouse.down();
+	await page.mouse.move(x, y + 280, { steps: 5 });
+	await page.mouse.up();
+	await expect(frontRecord(page)).toHaveText('Six Degrees Of Inner Turbulence');
+});
+
+test.describe('on a short window', () => {
+	test.use({ viewport: { width: 812, height: 375 } });
+	test.skip(({ hasTouch }) => !hasTouch, 'a phone on its side');
+
+	test('shows a useful part of the crate', async ({ page }) => {
+		await page.goto('/music?crate=prog');
+		const record = page.getByRole('button', { name: 'Asia, Alpha' });
+		await expect(record).toBeVisible();
+		expect((await record.boundingBox())!.height).toBeGreaterThan(120);
+	});
+});
+
+test('keeps the front record when a filter removes others', async ({ page }) => {
+	await page.goto('/music?crate=prog');
+	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
+	await expect(frontRecord(page)).toHaveText('2112');
+	await page.getByRole('link', { name: 'CD', exact: true }).click();
+	await expect(page).toHaveURL('/music?crate=prog&format=cd');
+	await expect(frontRecord(page)).toHaveText('2112');
+});
+
+test('lays out the whole crate', async ({ page }) => {
+	await page.goto('/music?crate=prog');
+	await page.getByRole('link', { name: 'Lay it out' }).click();
+	const crate = page.getByRole('region', { name: 'Prog' });
+	const prog = albums.filter((album) => album.genreCrate === 'Prog');
+	await expect(crate.getByRole('listitem')).toHaveCount(prog.length);
+	await page.getByRole('link', { name: 'Back in the crate' }).click();
+	await expect(frontRecord(page)).toBeVisible();
 });
 
 test('finds a record from the first page and returns to the crates', async ({ page }) => {
 	await page.goto('/music');
 	await page.getByRole('searchbox').pressSequentially('beatles sgt pepper');
-	const results = page.getByRole('region', { name: 'Results' }).getByRole('listitem');
-	await expect(results).toHaveCount(1);
+	await expect(frontRecord(page)).toHaveText("Sgt. Pepper's Lonely Hearts Club Band");
 	await page.goBack();
 	await expect(page.getByRole('searchbox')).toHaveValue('');
 	await expect(crateLinks(page).first()).toBeVisible();

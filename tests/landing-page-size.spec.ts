@@ -4,7 +4,7 @@ import { expect, test } from './fixtures.ts';
 const RECORDED_GZIP_BYTES: Record<string, number> = {
 	document: 5211,
 	stylesheet: 4639,
-	script: 36173,
+	script: 36448,
 	font: 70570,
 	image: 8513,
 	other: 434

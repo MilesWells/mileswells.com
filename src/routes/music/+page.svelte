@@ -2,9 +2,12 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
+	import RecordBin from '$lib/components/music/RecordBin.svelte';
 	import Shelf from '$lib/components/music/Shelf.svelte';
 	import Toolbar from '$lib/components/music/Toolbar.svelte';
+	import WarpStars from '$lib/components/music/WarpStars.svelte';
 	import { albums } from '$lib/music/albums';
 	import { findCrates, findOpenCrate, parseAddress, START, toPath } from '$lib/music/browse';
 
@@ -15,6 +18,11 @@
 	const PRERENDERED_ADDRESS = START;
 	let isHydrated = $state(false);
 	onMount(() => (isHydrated = true));
+
+	let isArrival = $state(true);
+	afterNavigate(({ type }) => {
+		if (type !== 'enter') isArrival = false;
+	});
 
 	const address = $derived(isHydrated ? parseAddress(page.url.searchParams) : PRERENDERED_ADDRESS);
 	const crates = $derived(findCrates(albums, address));
@@ -29,6 +37,8 @@
 	<meta name="theme-color" content="#040816" />
 </svelte:head>
 
+<WarpStars streaksOnChangeOf="{address.grouping} {address.format} {address.hasNote}" />
+
 <div class="sweet-tunes" data-sveltekit-keepfocus data-sveltekit-noscroll>
 	<header>
 		<div class="title">
@@ -39,7 +49,7 @@
 			<p>{summary}</p>
 		</div>
 
-		<Toolbar {address} {crates} />
+		<Toolbar {address} {crates} hasOpenCrate={openCrate !== null} />
 	</header>
 
 	<main>
@@ -47,10 +57,14 @@
 			<p class="empty">
 				No records match. <a href={resolve(toPath(START))}>Show the whole collection</a>
 			</p>
-		{:else if openCrate}
+		{:else if openCrate && address.layout === 'grid'}
 			<CrateGrid crate={openCrate} />
+		{:else if openCrate}
+			{#key openCrate.id}
+				<RecordBin crate={openCrate} grouping={address.grouping} />
+			{/key}
 		{:else}
-			<Shelf {crates} {address} />
+			<Shelf {crates} {address} {isArrival} />
 		{/if}
 	</main>
 </div>
@@ -58,6 +72,10 @@
 <style>
 	:global(:root:has(.sweet-tunes)) {
 		--crate-board: linear-gradient(#1b2c63, #0c1738);
+	}
+
+	:global(body:has(.sweet-tunes) .stars) {
+		display: none;
 	}
 
 	.sweet-tunes {
@@ -71,10 +89,20 @@
 		z-index: 5;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 1rem 2rem;
-		align-items: end;
-		justify-content: space-between;
+		gap: 0.8rem;
 		padding: 1.25rem 1.5rem;
+	}
+
+	.title {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.2rem;
+		align-items: baseline;
+		width: 100%;
+	}
+
+	.home {
+		width: 100%;
 	}
 
 	h1 {
@@ -134,14 +162,7 @@
 		}
 
 		.title {
-			display: grid;
-			grid-template-columns: 1fr auto;
-			align-items: baseline;
-			width: 100%;
-		}
-
-		.home {
-			grid-column: 1 / -1;
+			justify-content: space-between;
 		}
 
 		h1 {

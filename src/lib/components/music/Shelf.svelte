@@ -1,10 +1,14 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
+	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
+	import { moveTime } from '$lib/music/motion.svelte';
 	import type { Album } from '$lib/music/collection';
 	import Sleeve from './Sleeve.svelte';
 
-	let { crates, address }: { crates: Crate[]; address: Address } = $props();
+	let { crates, address, isArrival }: { crates: Crate[]; address: Address; isArrival: boolean } =
+		$props();
 
 	const COVERS_PER_CRATE = 4;
 
@@ -14,14 +18,25 @@
 	}
 </script>
 
-<ul role="list" aria-label="Crates">
-	{#each crates as crate (crate.id)}
-		<li>
-			<a href={resolve(toPath({ ...address, crateId: crate.id }))}>
+<ul
+	role="list"
+	aria-label="Crates"
+	data-arrival={isArrival}
+	out:fade|global={{ duration: moveTime(300) }}
+>
+	{#each crates as crate, i (crate.id)}
+		<li style:--i={i}>
+			<a data-crate={crate.id} href={resolve(toPath({ ...address, crateId: crate.id }))}>
 				<span class="covers">
 					{#each pickCoversAcrossTheCrate(crate.albums) as album, depth (album.id)}
 						<span class="cover" style:--depth={depth}>
-							<Sleeve {album} sizes="(max-width: 640px) 60vw, 200px" />
+							<span
+								class="flyer"
+								in:receiveSleeve|global={{ key: album.id, appearanceOrder: i * COVERS_PER_CRATE }}
+								out:sendSleeve|global={{ key: album.id }}
+							>
+								<Sleeve {album} sizes="(max-width: 640px) 60vw, 200px" />
+							</span>
 						</span>
 					{/each}
 				</span>
@@ -77,6 +92,24 @@
 	a:hover .cover,
 	a:focus-visible .cover {
 		translate: 0 calc(var(--depth) * -0.8rem - 0.7rem);
+	}
+
+	.flyer {
+		display: block;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		[data-arrival='true'] li {
+			animation: drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+			animation-delay: calc(var(--i) * 50ms);
+		}
+	}
+
+	@keyframes drop {
+		from {
+			opacity: 0;
+			transform: translateY(-40vh);
+		}
 	}
 
 	.front {
