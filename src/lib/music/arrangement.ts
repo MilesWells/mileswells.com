@@ -11,6 +11,8 @@ type Place = {
 	width: number;
 	height: number;
 	opacity: number;
+	layer: string;
+	shade: string;
 };
 
 export type Arrangement = Map<string, Place>;
@@ -22,8 +24,12 @@ export function readArrangement(main: HTMLElement): Arrangement {
 	return new Map(
 		Array.from(pieces, (element) => {
 			const { left, top, width, height } = element.getBoundingClientRect();
-			const opacity = Number(getComputedStyle(element).opacity);
-			return [element.dataset.piece!, { element, left, top, width, height, opacity }];
+			const { opacity, zIndex: layer } = getComputedStyle(element);
+			const { opacity: shade } = getComputedStyle(element, '::after');
+			return [
+				element.dataset.piece!,
+				{ element, left, top, width, height, opacity: Number(opacity), layer, shade }
+			];
 		})
 	);
 }
@@ -51,7 +57,13 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 	moves = starts.flatMap(({ place, old, untransformed }, i) => {
 		if (!old || !untransformed) return fadeIn(place.element, fadeInDelay);
 		if (isSamePlace(old, place) || isNeverSeen(old, place)) return [];
-		return place.element.animate(
+		const timing: KeyframeAnimationOptions = {
+			duration: MOVE_TIME,
+			delay: (i / starts.length) * LONGEST_WAIT,
+			easing: 'cubic-bezier(0.5, 0, 0.15, 1)',
+			fill: 'backwards'
+		};
+		const move = place.element.animate(
 			[
 				{
 					offset: 0,
@@ -60,19 +72,31 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 					visibility: 'visible'
 				}
 			],
-			{
-				duration: MOVE_TIME,
-				delay: (i / starts.length) * LONGEST_WAIT,
-				easing: 'cubic-bezier(0.5, 0, 0.15, 1)',
-				fill: 'backwards'
-			}
+			timing
 		);
+		return [move, ...changeLayerOnTheWay(old, place, timing)];
 	});
 	for (const place of before.values()) {
 		if (!place.element.isConnected && 'fadesWhenRemoved' in place.element.dataset) {
 			fadeOutWhereItStood(place, main);
 		}
 	}
+}
+
+const DARKEST_SHADE_IN_FRONT = 0.3;
+
+const wasInFront = ({ shade }: Place) => Number(shade) < DARKEST_SHADE_IN_FRONT;
+
+function changeLayerOnTheWay(old: Place, place: Place, timing: KeyframeAnimationOptions) {
+	const { element } = place;
+	const changes: Animation[] = [];
+	if (old.layer !== place.layer)
+		changes.push(element.animate([{ offset: 0, zIndex: old.layer }], timing));
+	if (wasInFront(old) && old.shade !== place.shade)
+		changes.push(
+			element.animate([{ offset: 0, opacity: old.shade }], { ...timing, pseudoElement: '::after' })
+		);
+	return changes;
 }
 
 type UntransformedPlace = Pick<Place, 'left' | 'top' | 'width' | 'height'>;
