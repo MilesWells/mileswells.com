@@ -12,7 +12,7 @@ const STYLESHEET = 'src/routes/layout.css';
 async function countBannedComments(filePath: string, code: string) {
 	const [{ messages }] = await eslint.lintText(code, { filePath });
 	expect(messages.filter(({ fatal }) => fatal)).toEqual([]);
-	return messages.filter(({ ruleId }) => ruleId === 'site/no-comments').length;
+	return messages.filter(({ ruleId }) => ruleId === 'standard/no-comments').length;
 }
 
 for (const { place, filePath, code } of [

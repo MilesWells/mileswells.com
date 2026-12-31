@@ -166,6 +166,9 @@ importers:
 
   .:
     devDependencies:
+      '@ai-standard/checks':
+        specifier: github:MilesWells/ai-standard#checks-v1.0.0&path:/packages/checks
+        version: https://codeload.github.com/MilesWells/ai-standard/tar.gz/9996ad7217fa120eefc74574ddc6ddd656b56204#path:/packages/checks
       '@eslint/css':
         specifier: ^2.0.1
         version: 2.0.1
@@ -252,6 +255,12 @@ importers:
         version: 8.3.1(@types/node@24.19.0)(jiti@2.7.0)
 
 packages:
+
+  '@ai-standard/checks@https://codeload.github.com/MilesWells/ai-standard/tar.gz/9996ad7217fa120eefc74574ddc6ddd656b56204#path:/packages/checks':
+    resolution: {gitHosted: true, integrity: sha512-XFG0wNXLUtF/mfn9g+gtjj+zppeR8P5mhXyR65SnaOk0NvSs6IcHSoWE6EpKpZru9VlSSQYdHjhRVfzcPjjFQw==, path: /packages/checks, tarball: https://codeload.github.com/MilesWells/ai-standard/tar.gz/9996ad7217fa120eefc74574ddc6ddd656b56204}
+    version: 1.0.0
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@cacheable/memory@2.2.0':
     resolution: {integrity: sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==}
@@ -1485,6 +1494,8 @@ packages:
     resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
 
 snapshots:
+
+  '@ai-standard/checks@https://codeload.github.com/MilesWells/ai-standard/tar.gz/9996ad7217fa120eefc74574ddc6ddd656b56204#path:/packages/checks': {}
 
   '@cacheable/memory@2.2.0':
     dependencies:

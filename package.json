@@ -10,15 +10,16 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"lint": "prettier --check . && eslint .",
+		"lint": "prettier --check . && eslint . && check-comments",
 		"format": "prettier --write .",
 		"test:browser": "playwright test",
 		"music:data": "node --env-file-if-exists=.env scripts/music/build-collection.ts",
 		"music:covers": "node --env-file-if-exists=.env scripts/music/collect-covers.ts",
-		"tidy": "scripts/tidy.sh",
-		"tidy:dry-run": "scripts/tidy.sh --dry-run"
+		"tidy": "~/code/ai-standard/plugins/ai-standard/scripts/tidy/tidy.sh",
+		"tidy:dry-run": "~/code/ai-standard/plugins/ai-standard/scripts/tidy/tidy.sh --dry-run"
 	},
 	"devDependencies": {
+		"@ai-standard/checks": "github:MilesWells/ai-standard#checks-v1.0.0&path:/packages/checks",
 		"@eslint/css": "^2.0.1",
 		"@eslint/js": "^10.0.1",
 		"@fontsource-variable/caveat": "^6.0.1",
