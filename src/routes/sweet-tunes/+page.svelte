@@ -53,7 +53,7 @@
 	let isPuttingBack = false;
 	let main: HTMLElement;
 	afterNavigate(({ from }) => {
-		const before = from?.route.id === '/music' ? parseAddress(from.url.searchParams) : null;
+		const before = from?.route.id === '/sweet-tunes' ? parseAddress(from.url.searchParams) : null;
 		wasOpenedHere = before !== null && !before.albumId;
 		isPuttingBack = false;
 		if (before) moveLostFocusToNewView(before);

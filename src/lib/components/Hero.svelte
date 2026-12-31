@@ -81,7 +81,7 @@
 
 		<Pill>
 			<a
-				href={resolve('/music')}
+				href={resolve('/sweet-tunes')}
 				class="flex min-w-0 items-center gap-2 rounded-full py-2.5 pr-4 pl-4 text-azure hover:bg-cobalt/25 hover:text-cyan"
 			>
 				<DiscIcon />

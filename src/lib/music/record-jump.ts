@@ -33,7 +33,7 @@ const HEADER_AWAY: Keyframe = { transform: 'translateY(-12px)', opacity: 0 };
 const IN_PLACE: Keyframe = { transform: 'none', opacity: 1 };
 
 const DISC_OVERFILLS_SCREEN_BY = 1.06;
-const RECORD_LINK_ICON = 'main a[href$="/music"] svg';
+const RECORD_LINK_ICON = 'main a[href$="/sweet-tunes"] svg';
 const SWEET_TUNES = '.sweet-tunes';
 const LANDING_PAGE = `main:not(${SWEET_TUNES} main)`;
 
@@ -266,7 +266,7 @@ export function jump(navigation: OnNavigate): Promise<void> | undefined {
 	if (isMotionReduced()) return;
 
 	return new Promise((letNavigationContinue) => {
-		const isToSweetTunes = navigation.to?.route.id === '/music';
+		const isToSweetTunes = navigation.to?.route.id === '/sweet-tunes';
 		const outgoing = findPage(!isToSweetTunes);
 		const stage = createStage(isToSweetTunes ? 'forward' : 'backward');
 		let isOver = false;

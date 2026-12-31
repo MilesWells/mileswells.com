@@ -42,7 +42,7 @@ export function parseAddress(params: URLSearchParams): Address {
 	};
 }
 
-export function toPath(address: Address): '/music' | `/music?${string}` {
+export function toPath(address: Address): '/sweet-tunes' | `/sweet-tunes?${string}` {
 	const params = new URLSearchParams();
 	if (address.grouping !== START.grouping) params.set('by', address.grouping);
 	if (address.crateId) params.set('crate', address.crateId);
@@ -51,7 +51,7 @@ export function toPath(address: Address): '/music' | `/music?${string}` {
 	if (address.hasNote) params.set('notes', '1');
 	if (address.search) params.set('q', address.search);
 	if (address.albumId) params.set('record', address.albumId);
-	return params.size > 0 ? `/music?${params}` : '/music';
+	return params.size > 0 ? `/sweet-tunes?${params}` : '/sweet-tunes';
 }
 
 const VARIOUS = 'Various';

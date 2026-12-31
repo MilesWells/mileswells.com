@@ -63,10 +63,10 @@ const openPageAndWaitForItsScript = (page: Page, url: string) =>
 	page.goto(url, { waitUntil: 'networkidle' });
 
 test('reaches the last album of a crate with the keyboard', async ({ page }) => {
-	await openPageAndWaitForItsScript(page, '/music');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes');
 	await crateLinks(page).filter({ hasText: 'Prog' }).focus();
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL('/music?crate=prog');
+	await expect(page).toHaveURL('/sweet-tunes?crate=prog');
 	await expect(page.getByRole('link', { name: 'Asia, Alpha' })).toBeFocused();
 	await expect(frontRecord(page)).toHaveText('Alpha');
 	await page.keyboard.press('ArrowRight');
@@ -86,7 +86,7 @@ for (const { change, linkName, moved } of [
 	}
 ]) {
 	test(`moves every album in sight from where it stood when ${change}`, async ({ page }) => {
-		await openPageAndWaitForItsScript(page, '/music');
+		await openPageAndWaitForItsScript(page, '/sweet-tunes');
 		await page.evaluate(() =>
 			Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
 		);
@@ -133,7 +133,7 @@ for (const { change, linkName, moved } of [
 }
 
 test('keeps the same album in front of each crate as the shuffle starts', async ({ page }) => {
-	await openPageAndWaitForItsScript(page, '/music');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes');
 	await expect(page.locator('main [data-piece^="album "]')).toHaveCount(albums.length);
 	await page.evaluate(() =>
 		Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
@@ -167,7 +167,7 @@ test('keeps the same album in front of each crate as the shuffle starts', async 
 });
 
 test('flips records by wheel and by drag', async ({ page }) => {
-	await page.goto('/music?crate=prog');
+	await page.goto('/sweet-tunes?crate=prog');
 	await expect(frontRecord(page)).toHaveText('Alpha');
 	const stage = (await page.getByRole('region', { name: 'Prog' }).boundingBox())!;
 	const [x, y] = [stage.x + stage.width / 2, stage.y + stage.height / 3];
@@ -194,7 +194,7 @@ test.describe('on a short window', () => {
 	test.skip(({ hasTouch }) => !hasTouch, 'a phone on its side');
 
 	test('shows a useful part of the crate and the tracks', async ({ page }) => {
-		await page.goto('/music?crate=prog');
+		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
 		await record.click();
 		await expect(openRecord(page)).toBeVisible();
@@ -208,16 +208,16 @@ test.describe('on a short window', () => {
 });
 
 test('keeps the front record when a filter removes others', async ({ page }) => {
-	await page.goto('/music?crate=prog');
+	await page.goto('/sweet-tunes?crate=prog');
 	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
 	await expect(frontRecord(page)).toHaveText('2112');
 	await page.getByRole('link', { name: 'CD', exact: true }).click();
-	await expect(page).toHaveURL('/music?crate=prog&format=cd');
+	await expect(page).toHaveURL('/sweet-tunes?crate=prog&format=cd');
 	await expect(frontRecord(page)).toHaveText('2112');
 });
 
 test('lays out the whole crate without moving a control', async ({ page }) => {
-	await page.goto('/music?crate=prog');
+	await page.goto('/sweet-tunes?crate=prog');
 	await expect(frontRecord(page)).toBeVisible();
 	const controls = page.getByRole('banner').getByRole('link').or(page.getByRole('switch'));
 	const findPlaces = () =>
@@ -239,7 +239,7 @@ test('loads the front record of the next crate before the records deep in this o
 }) => {
 	const requested: string[] = [];
 	page.on('request', (request) => requested.push(request.url()));
-	await page.goto('/music');
+	await page.goto('/sweet-tunes');
 	const findSource = async (crateIndex: number, depth: number) => {
 		const cover = crateLinks(page).nth(crateIndex).locator('img').nth(depth);
 		await expect(cover).not.toHaveJSProperty('currentSrc', '');
@@ -258,7 +258,7 @@ test.describe('on a high-density screen', () => {
 		const requested: string[] = [];
 		page.on('request', (request) => requested.push(request.url()));
 		const findLargest = () => requested.filter((url) => url.endsWith('-1200.webp'));
-		await openPageAndWaitForItsScript(page, '/music?crate=prog');
+		await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
 		expect(findLargest()).toEqual([]);
 		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
 		const cover = openRecord(page).locator('img');
@@ -267,7 +267,7 @@ test.describe('on a high-density screen', () => {
 	});
 
 	test('loads the smallest cover for a record deep in a crate', async ({ page }) => {
-		await page.goto('/music');
+		await page.goto('/sweet-tunes');
 		const deepCover = crateLinks(page).first().locator('img').nth(10);
 		await expect(deepCover).toHaveJSProperty('complete', true);
 		expect(await deepCover.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(
@@ -277,7 +277,7 @@ test.describe('on a high-density screen', () => {
 });
 
 test('finds a record from the first page and returns to the crates', async ({ page }) => {
-	await page.goto('/music');
+	await page.goto('/sweet-tunes');
 	await page.getByRole('searchbox').pressSequentially('beatles sgt pepper');
 	await expect(frontRecord(page)).toHaveText("Sgt. Pepper's Lonely Hearts Club Band");
 	await page.goBack();
@@ -292,33 +292,33 @@ test('waits for a pause in typing before it searches, and lets a click overtake 
 	page
 }) => {
 	await page.clock.install({ time: 0 });
-	await openPageAndWaitForItsScript(page, '/music');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes');
 	await page.clock.pauseAt(60_000);
 	const search = page.getByRole('searchbox');
 	await search.pressSequentially('rush');
 	await page.clock.runFor(200);
-	await expect(page).toHaveURL('/music');
+	await expect(page).toHaveURL('/sweet-tunes');
 	await search.press('2');
 	await page.clock.runFor(200);
-	await expect(page).toHaveURL('/music');
+	await expect(page).toHaveURL('/sweet-tunes');
 	await page.clock.runFor(100);
-	await expect(page).toHaveURL('/music?q=rush2');
+	await expect(page).toHaveURL('/sweet-tunes?q=rush2');
 	await search.fill('rush');
 	await page.getByRole('link', { name: 'All crates' }).click();
 	await page.clock.runFor(1000);
-	await expect(page).toHaveURL('/music');
+	await expect(page).toHaveURL('/sweet-tunes');
 	await expect(search).toHaveValue('');
 });
 
 test('returns from an open crate to all the crates', async ({ page }) => {
-	await page.goto('/music?crate=prog');
+	await page.goto('/sweet-tunes?crate=prog');
 	await page.getByRole('link', { name: 'All crates' }).click();
-	await expect(page).toHaveURL('/music');
+	await expect(page).toHaveURL('/sweet-tunes');
 	await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
 });
 
 test('opens the same place from its link, and Back leaves it', async ({ page }) => {
-	await page.goto('/music');
+	await page.goto('/sweet-tunes');
 	await page.getByRole('link', { name: 'Decade' }).click();
 	await crateLinks(page).filter({ hasText: '1980s' }).click();
 	const crate = page.getByRole('region', { name: '1980s' });
@@ -332,7 +332,7 @@ test('opens the same place from its link, and Back leaves it', async ({ page }) 
 test('asks at once for covers as large on the way back to the shelf as in the open crate', async ({
 	page
 }) => {
-	await openPageAndWaitForItsScript(page, '/music?crate=prog');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
 	const readCoverSizes = () =>
 		page.evaluate(() =>
 			Object.fromEntries(
@@ -355,7 +355,7 @@ test('asks at once for covers as large on the way back to the shelf as in the op
 test('starts the way back to the shelf with the front record as bright as in the crate', async ({
 	page
 }) => {
-	await openPageAndWaitForItsScript(page, '/music?crate=prog');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
 	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
 	await expect(frontRecord(page)).toHaveText('2112');
 	await expect(page.locator('.record[tabindex="0"]')).toHaveCSS('filter', 'brightness(1)');
@@ -375,8 +375,12 @@ test('starts the way back to the shelf with the front record as bright as in the
 });
 
 for (const { change, url, linkName } of [
-	{ change: 'a crate goes back to the shelf', url: '/music?crate=prog', linkName: 'All crates' },
-	{ change: 'the grouping changes', url: '/music', linkName: 'Decade' }
+	{
+		change: 'a crate goes back to the shelf',
+		url: '/sweet-tunes?crate=prog',
+		linkName: 'All crates'
+	},
+	{ change: 'the grouping changes', url: '/sweet-tunes', linkName: 'Decade' }
 ]) {
 	test(`lets two sleeves trade places once at most while ${change}`, async ({ page }) => {
 		await openPageAndWaitForItsScript(page, url);
@@ -441,23 +445,23 @@ test('draws the spine of a CD as wide for its size on the shelf as in its crate'
 				const { left, width } = jewelCase.getBoundingClientRect();
 				return (cover.getBoundingClientRect().left - left) / width;
 			});
-	await openPageAndWaitForItsScript(page, '/music?format=cd');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?format=cd');
 	const spineOnShelf = await readSpine('.cover:first-child [data-case="jewel"]');
-	await openPageAndWaitForItsScript(page, '/music?format=cd&crate=prog');
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?format=cd&crate=prog');
 	const spineInCrate = await readSpine('.record[tabindex="0"] [data-case="jewel"]');
 	expect(spineOnShelf).toBeGreaterThan(0.03);
 	expect(spineInCrate).toBeCloseTo(spineOnShelf, 2);
 });
 
 test('shows only the records with a note', async ({ page }) => {
-	await page.goto('/music');
+	await page.goto('/sweet-tunes');
 	await page.getByRole('link', { name: 'Notes' }).click();
 	const noted = albums.filter((album) => album.copies.some((copy) => copy.note));
 	await expect(crateLinks(page)).toHaveCount(new Set(noted.map((album) => album.genreCrate)).size);
 });
 
 test('fits the screen without sideways scrolling', async ({ page }) => {
-	await page.goto('/music');
+	await page.goto('/sweet-tunes');
 	await expect(crateLinks(page).first()).toBeVisible();
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -468,12 +472,12 @@ test('fits the screen without sideways scrolling', async ({ page }) => {
 const openRecord = (page: Page) => page.getByRole('dialog');
 
 test.describe('an open record', () => {
-	const inCrate = '/music?by=artist&crate=elton-john';
+	const inCrate = '/sweet-tunes?by=artist&crate=elton-john';
 	const signed = `${inCrate}&record=elton-john-goodbye-yellow-brick-road`;
 	const note = 'SignedbyNigelOlsson.';
 
 	test('opens from the crate with its tracks, and Back puts it away', async ({ page }) => {
-		await page.goto('/music?crate=prog');
+		await page.goto('/sweet-tunes?crate=prog');
 		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
 		await expect(openRecord(page)).toContainText('Asia · 1983');
 		await expect(
@@ -481,7 +485,7 @@ test.describe('an open record', () => {
 		).toBeVisible();
 		await page.goBack();
 		await expect(openRecord(page)).toHaveCount(0);
-		await expect(page).toHaveURL('/music?crate=prog');
+		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
 	});
 
 	for (const { format, crate, name } of [
@@ -534,7 +538,7 @@ test.describe('an open record', () => {
 					isDone
 				);
 
-			await page.goto(`/music?crate=${crate}`);
+			await page.goto(`/sweet-tunes?crate=${crate}`);
 			const discShows = watchUntil('disc shows');
 			await page.getByRole('link', { name }).click();
 			await expect(openRecord(page)).toBeVisible();
@@ -553,7 +557,7 @@ test.describe('an open record', () => {
 	}
 
 	test('returns the focus to its crate after Escape', async ({ page }) => {
-		await page.goto('/music?crate=prog');
+		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
 		await record.press('Enter');
 		await expect(openRecord(page).getByRole('button', { name: 'Put it back' })).toBeFocused();
@@ -563,7 +567,7 @@ test.describe('an open record', () => {
 	});
 
 	test('opens again while it closes', async ({ page }) => {
-		await page.goto('/music?crate=prog');
+		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
 		await record.press('Enter');
 		const putBack = openRecord(page).getByRole('button', { name: 'Put it back' });
@@ -577,12 +581,12 @@ test.describe('an open record', () => {
 	});
 
 	test('goes back one page after a double click', async ({ page }) => {
-		await page.goto('/music');
+		await page.goto('/sweet-tunes');
 		await crateLinks(page).filter({ hasText: 'Prog' }).click();
 		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
 		await openRecord(page).getByRole('button', { name: 'Put it back' }).dblclick();
 		await expect(openRecord(page)).toHaveCount(0);
-		await expect(page).toHaveURL('/music?crate=prog');
+		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
 	});
 
 	test('opens from its own link and closes to its crate', async ({ page }) => {
@@ -637,7 +641,7 @@ test.describe('the motion switch', () => {
 				.getAnimations({ subtree: true })
 				.some((animation) => animation.effect!.getComputedTiming().iterations === Infinity)
 		);
-	const alpha = '/music?crate=prog&record=asia-alpha';
+	const alpha = '/sweet-tunes?crate=prog&record=asia-alpha';
 
 	for (const { setting, isOn } of [
 		{ setting: 'reduce', isOn: false },
@@ -658,7 +662,7 @@ test.describe('the motion switch', () => {
 
 	test('holds the stars still until motion is on', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await openPageAndWaitForItsScript(page, '/music');
+		await openPageAndWaitForItsScript(page, '/sweet-tunes');
 		await page.addStyleTag({ content: '.sweet-tunes { opacity: 0; }' });
 		const starsMove = async () => !(await page.screenshot()).equals(await page.screenshot());
 		await expect.poll(starsMove).toBe(false);
@@ -668,7 +672,7 @@ test.describe('the motion switch', () => {
 
 	test('does not replay the last shuffle', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await page.goto('/music');
+		await page.goto('/sweet-tunes');
 		await page.getByRole('link', { name: 'Decade' }).click();
 		await expect(crateLinks(page).filter({ hasText: '1980s' })).toBeVisible();
 		await page.getByRole('switch', { name: 'Motion' }).click();
@@ -682,7 +686,7 @@ test.describe('the motion switch', () => {
 		test.use({ javaScriptEnabled: false });
 
 		test('is disabled', async ({ page }) => {
-			await page.goto('/music');
+			await page.goto('/sweet-tunes');
 			await expect(page.getByRole('switch', { name: 'Motion' })).toBeDisabled();
 		});
 	});

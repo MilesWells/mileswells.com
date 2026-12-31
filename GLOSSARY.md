@@ -9,7 +9,7 @@ The resume at `/`. It stays as light as possible.
 _Avoid_: Home page
 
 **Sweet Tunes**:
-The page at `/music` that shows the record collection.
+The page at `/sweet-tunes` that shows the record collection.
 _Avoid_: Music page, gallery
 
 **Record jump**:
