@@ -28,3 +28,6 @@ vite.config.ts.timestamp-*
 # Claude Code
 .claude/settings.local.json
 .claude/worktrees/
+
+# Photos of records. scripts/music/collect-covers.ts makes the covers from them
+/cover-photos/
