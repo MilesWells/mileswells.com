@@ -9,7 +9,7 @@ import { findByDiscogsUrl, findByArtistAndTitle, type Entity } from './musicbrai
 
 const COVER_DIR = 'static/music/covers';
 const GIT_IGNORED_PHOTO_DIR = 'cover-photos';
-const WIDTHS = [250, 500];
+const WIDTHS = [96, 250, 500];
 const MIN_GAP_MS = 300;
 
 const exists = (file: string) =>

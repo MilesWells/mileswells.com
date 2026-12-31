@@ -4,12 +4,17 @@
 	import { hasCover, SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
 	import type { Album } from '$lib/music/collection';
 
-	let { album, sizes, children }: { album: Album; sizes: string; children?: Snippet } = $props();
+	let {
+		album,
+		sizes,
+		loadsFirst = false,
+		children
+	}: { album: Album; sizes: string; loadsFirst?: boolean; children?: Snippet } = $props();
 
 	const isVinyl = $derived(album.copies.some((copy) => copy.format === 'vinyl'));
 	const cover = $derived(`/music/covers/${album.id}`);
 	const smallCoverWhileLargerOneLoads = $derived(
-		sizes === SMALLEST_COVER_IS_ENOUGH ? undefined : `url(${asset(`${cover}-250.webp`)})`
+		sizes === SMALLEST_COVER_IS_ENOUGH ? undefined : `url(${asset(`${cover}-96.webp`)})`
 	);
 </script>
 
@@ -17,12 +22,15 @@
 	{#if hasCover(album)}
 		<img
 			src={asset(`${cover}-250.webp`)}
-			srcset="{asset(`${cover}-250.webp`)} 250w, {asset(`${cover}-500.webp`)} 500w"
+			srcset="{asset(`${cover}-96.webp`)} 96w, {asset(`${cover}-250.webp`)} 250w, {asset(
+				`${cover}-500.webp`
+			)} 500w"
 			{sizes}
 			alt=""
 			width="250"
 			height="250"
-			loading="lazy"
+			loading={loadsFirst ? 'eager' : 'lazy'}
+			fetchpriority={loadsFirst ? 'high' : 'auto'}
 			decoding="async"
 			draggable="false"
 			style:background-image={smallCoverWhileLargerOneLoads}

@@ -211,6 +211,7 @@
 						<Sleeve
 							{album}
 							sizes={opacity === 0 ? SMALLEST_COVER_IS_ENOUGH : '(max-width: 640px) 72vw, 430px'}
+							loadsFirst={index === front}
 						>
 							<NoteTag {album} />
 						</Sleeve>

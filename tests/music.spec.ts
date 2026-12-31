@@ -199,6 +199,36 @@ test('lays out the whole crate without moving a control', async ({ page }) => {
 	await expect(frontRecord(page)).toBeVisible();
 });
 
+test('loads the front record of the next crate before the records deep in this one', async ({
+	page
+}) => {
+	const requested: string[] = [];
+	page.on('request', (request) => requested.push(request.url()));
+	await page.goto('/music');
+	const findSource = async (crateIndex: number, depth: number) => {
+		const cover = crateLinks(page).nth(crateIndex).locator('img').nth(depth);
+		await expect(cover).not.toHaveJSProperty('currentSrc', '');
+		return cover.evaluate((img: HTMLImageElement) => img.currentSrc);
+	};
+	const frontOfNextCrate = requested.indexOf(await findSource(1, 0));
+	const deepInFirstCrate = requested.indexOf(await findSource(0, 10));
+	expect(frontOfNextCrate).toBeGreaterThanOrEqual(0);
+	expect(frontOfNextCrate).toBeLessThan(deepInFirstCrate);
+});
+
+test.describe('on a high-density screen', () => {
+	test.use({ deviceScaleFactor: 3 });
+
+	test('loads the smallest cover for a record deep in a crate', async ({ page }) => {
+		await page.goto('/music');
+		const deepCover = crateLinks(page).first().locator('img').nth(10);
+		await expect(deepCover).toHaveJSProperty('complete', true);
+		expect(await deepCover.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(
+			/-96\.webp$/
+		);
+	});
+});
+
 test('finds a record from the first page and returns to the crates', async ({ page }) => {
 	await page.goto('/music');
 	await page.getByRole('searchbox').pressSequentially('beatles sgt pepper');

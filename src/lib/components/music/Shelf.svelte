@@ -13,6 +13,7 @@
 
 	const RECORDS_IN_CLEAR_VIEW = 4;
 	const RECORDS_SEEN_ON_ARRIVAL = 10;
+	const CRATES_IN_FIRST_DESKTOP_ROW = 5;
 	const PACKING = 3.5;
 
 	const toHowFarBack = (depth: number) => 1 - Math.exp(-depth / PACKING);
@@ -44,6 +45,7 @@
 								sizes={depth < RECORDS_IN_CLEAR_VIEW
 									? '(max-width: 640px) 60vw, 200px'
 									: SMALLEST_COVER_IS_ENOUGH}
+								loadsFirst={depth === 0 && i < CRATES_IN_FIRST_DESKTOP_ROW}
 							>
 								{#if hasNote(album)}
 									<NoteTab />
