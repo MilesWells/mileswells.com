@@ -351,34 +351,72 @@
 		scale: 0.95;
 	}
 
+	section::after {
+		content: '';
+		flex: none;
+		height: 0.9rem;
+		background:
+			linear-gradient(rgb(255 214 160 / 0.3), transparent 2px 45%, rgb(0 0 0 / 0.5)),
+			url('$lib/music/walnut.svg') #4a2d1a;
+		box-shadow: 0 -3px 10px rgb(0 0 0 / 0.6);
+	}
+
 	nav {
+		--fade: 2.5rem;
 		position: relative;
 		display: flex;
-		gap: 3px;
 		align-items: end;
-		padding: 0.6rem 1.5rem 0;
-		border-bottom: 5px solid #1b2c63;
-		overflow-x: auto;
+		padding: 0.5rem var(--fade) 0;
+		overflow: auto hidden;
+		mask: linear-gradient(
+			90deg,
+			transparent,
+			#000 var(--fade) calc(100% - var(--fade)),
+			transparent
+		);
 		scrollbar-width: none;
 	}
 
 	nav button {
+		--sunk: 0.4rem;
+		position: relative;
+		isolation: isolate;
 		flex: none;
-		padding: 0.45rem 0.8rem;
+		padding: 0.3rem 1.1rem 0.6rem;
 		border: 0;
-		border-radius: 7px 7px 0 0;
-		background: var(--crate-board);
-		box-shadow: inset 0 1px 0 rgb(207 232 255 / 0.28);
-		font-size: 0.9rem;
-		transition: padding 0.2s;
+		background: none;
+		color: #d6cbb5;
+		font: 600 1.15rem/1.2 var(--font-note);
+		transform: translateY(var(--sunk));
+		transition: transform 0.25s;
+	}
+
+	nav button:nth-child(3n + 2) {
+		--sunk: 0.55rem;
+	}
+
+	nav button:nth-child(3n) {
+		--sunk: 0.3rem;
+	}
+
+	nav button::before {
+		content: '';
+		position: absolute;
+		inset: 0 1px;
+		z-index: -1;
+		border-radius: 6px 6px 0 0;
+		background: linear-gradient(#4b4436, #2b271f);
+		box-shadow: inset 0 1px 0 rgb(255 240 210 / 0.25);
+		transform: perspective(3rem) rotateX(12deg);
+		transform-origin: bottom;
 	}
 
 	nav button:hover {
-		padding-bottom: 0.65rem;
+		--sunk: 0.15rem;
 	}
 
 	nav button:focus-visible {
-		outline-offset: -3px;
+		outline-offset: -5px;
 	}
 
 	nav button:first-child {
@@ -390,10 +428,12 @@
 	}
 
 	nav button[aria-current] {
-		padding-bottom: 0.75rem;
-		background: linear-gradient(#ffd0a0, var(--color-amber) 45%, #e88f3f);
-		color: var(--color-space-950);
-		font-weight: 650;
+		--sunk: 0rem;
+		color: var(--engraving);
+	}
+
+	nav button[aria-current]::before {
+		background: linear-gradient(#ddd2b8, #b3a686);
 	}
 
 	@media (max-height: 600px) {
