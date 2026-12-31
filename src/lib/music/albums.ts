@@ -1,0 +1,9 @@
+import type { Album } from './collection.ts';
+import albumData from './albums.json';
+import missingCoverData from './missing-covers.json';
+
+export const albums = albumData as Album[];
+
+const missingCoverIds = new Set<string>(missingCoverData);
+
+export const hasCover = (album: Album) => !missingCoverIds.has(album.id);

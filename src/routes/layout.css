@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+@source not '../lib/music';
+@source not '../lib/components/music';
+@source not './music';
+@source not '../../scripts';
+@source not '../../tests';
+
 @font-face {
 	font-family: 'Inter Variable';
 	font-style: normal;
