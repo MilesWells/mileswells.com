@@ -12,12 +12,16 @@
 		$props();
 
 	const RECORDS_IN_CLEAR_VIEW = 4;
+	const RECORDS_NOT_FULLY_COVERED = 14;
 	const CRATES_IN_FIRST_DESKTOP_ROW = 5;
 	const PACKING = 3.5;
 
 	const toHowFarBack = (depth: number) => 1 - Math.exp(-depth / PACKING);
 
 	const hasNote = ({ copies }: Album) => copies.some((copy) => copy.note);
+
+	const isFullyCovered = (album: Album, depth: number) =>
+		depth >= RECORDS_NOT_FULLY_COVERED && !hasNote(album);
 </script>
 
 <ul
@@ -36,6 +40,7 @@
 							data-piece="album {album.id}"
 							style:--how-far-back={toHowFarBack(depth).toFixed(4)}
 							style:z-index={-depth}
+							style:visibility={isFullyCovered(album, depth) ? 'hidden' : undefined}
 						>
 							<Sleeve
 								{album}

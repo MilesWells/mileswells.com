@@ -85,7 +85,7 @@ for (const { change, linkName, moved } of [
 		moved: albums.filter((album) => album.genreCrate === 'Prog')
 	}
 ]) {
-	test(`moves every album from where it stood when ${change}`, async ({ page }) => {
+	test(`moves every album in sight from where it stood when ${change}`, async ({ page }) => {
 		await openPageAndWaitForItsScript(page, '/music');
 		await page.evaluate(() =>
 			Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
@@ -97,12 +97,14 @@ for (const { change, linkName, moved } of [
 						document.querySelectorAll<HTMLElement>('main [data-piece^="album "]:not([inert] *)'),
 						(sleeve) => {
 							const { left, width, bottom } = sleeve.getBoundingClientRect();
-							return [sleeve.dataset.piece!, { sleeve, x: left + width / 2, bottom }];
+							const isHidden = getComputedStyle(sleeve).visibility === 'hidden';
+							return [sleeve.dataset.piece!, { sleeve, x: left + width / 2, bottom, isHidden }];
 						}
 					)
 				);
 			let before = readPlaces();
-			const isOnScreen = (x: number) => x > 0 && x < innerWidth;
+			const isInSight = ({ x, isHidden }: { x: number; isHidden: boolean }) =>
+				!isHidden && x > 0 && x < innerWidth;
 			return new Promise<{ albumIds: string[]; distance: number }>((resolve) => {
 				const look = () => {
 					const now = readPlaces();
@@ -113,7 +115,7 @@ for (const { change, linkName, moved } of [
 					}
 					const distances = [...now]
 						.map(([piece, place]) => [before.get(piece)!, place])
-						.filter(([old, place]) => isOnScreen(old.x) || isOnScreen(place.x))
+						.filter(([old, place]) => isInSight(old) || isInSight(place))
 						.map(([old, place]) => Math.hypot(place.x - old.x, place.bottom - old.bottom));
 					resolve({
 						albumIds: [...now.keys()].map((piece) => piece.replace('album ', '')),
