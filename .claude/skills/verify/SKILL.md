@@ -20,6 +20,10 @@ A failed test leaves a screenshot and a trace in `tests/results/`. Open the trac
 
 Every spec imports `test` from `tests/fixtures.ts`. It fails a test on any console error, uncaught exception, or failed request.
 
+## The landing page's size
+
+`tests/landing-page-size.spec.ts` records how many gzip bytes `/` loads, by type, and fails when a type grows. Find what grew and move it off the landing page. Change the recorded number only when the growth is the point of the PR, and give the old and new numbers in the PR's Decisions. Lower it when the page shrinks.
+
 ## Look at the page
 
 Specs do not judge how a page looks. For a visual change, serve the build with `pnpm build && pnpm preview`, then use the Playwright MCP (`mcp__playwright__*`) from `.mcp.json`:
