@@ -58,8 +58,11 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
 		gap: 1.6rem 1.2rem;
+		align-content: start;
+		min-height: 100%;
 		margin: 0;
 		padding: 2rem 1.5rem 3rem;
+		overflow: clip;
 		list-style: none;
 	}
 

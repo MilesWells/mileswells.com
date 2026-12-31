@@ -80,7 +80,12 @@
 		duration: moveTime(duration),
 		easing,
 		css: (t: number, u: number) =>
-			`opacity: ${t === 0 ? 0 : 1}; transform: translateX(calc(${-u} * var(--way-out-of-sleeve))) rotate(${-u * 200}deg)`
+			`opacity: ${t === 0 ? 0 : 1}; transform: translateX(calc(${-u} * var(--way-out-of-sleeve)))`
+	});
+
+	const rollDisc = (roll: Element, slide: Slide) => ({
+		...slideDisc(roll.parentElement!, slide),
+		css: (_t: number, u: number) => `transform: rotate(${-u * 200}deg)`
 	});
 </script>
 
@@ -118,7 +123,12 @@
 					out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
 					onoutroend={() => reportDiscInSleeve?.()}
 				>
-					<Disc {album} format={copy.format} />
+					<div
+						in:rollDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
+						out:rollDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
+					>
+						<Disc {album} format={copy.format} />
+					</div>
 				</div>
 			{/key}
 		{/if}
@@ -294,6 +304,8 @@
 		top: 2%;
 		left: 52%;
 		width: 96%;
+		overflow: clip;
+		overflow-clip-margin: 3.25rem;
 	}
 
 	.disc[data-format='cd'] {
