@@ -295,6 +295,45 @@ test('opens the same place from its link, and Back leaves it', async ({ page }) 
 	await expect(crateLinks(page).filter({ hasText: '1980s' })).toBeVisible();
 });
 
+test('asks for covers as large on the way back to the shelf as in the open crate', async ({
+	page
+}) => {
+	await openPageAndWaitForItsScript(page, '/music?crate=prog');
+	const readCoverSizes = () =>
+		page.evaluate(() =>
+			Object.fromEntries(
+				[...document.querySelectorAll<HTMLElement>('main [data-piece^="album "]')]
+					.filter((piece) => !piece.closest('[inert]') && piece.style.opacity !== '0')
+					.map((piece) => [piece.dataset.piece!, piece.querySelector('img')?.sizes])
+			)
+		);
+	const sizesInCrate = await readCoverSizes();
+	expect(Object.keys(sizesInCrate).length).toBeGreaterThan(5);
+	await page.getByRole('link', { name: 'All crates' }).click();
+	await expect(crateLinks(page).first()).toBeVisible();
+	expect(await readCoverSizes()).toMatchObject(sizesInCrate);
+});
+
+test('draws the spine of a CD as wide for its size on the shelf as in its crate', async ({
+	page
+}) => {
+	const readSpine = (caseInView: string) =>
+		page
+			.locator(caseInView)
+			.first()
+			.evaluate((jewelCase) => {
+				const cover = jewelCase.querySelector('img, p')!;
+				const { left, width } = jewelCase.getBoundingClientRect();
+				return (cover.getBoundingClientRect().left - left) / width;
+			});
+	await openPageAndWaitForItsScript(page, '/music?format=cd');
+	const spineOnShelf = await readSpine('.cover:first-child [data-case="jewel"]');
+	await openPageAndWaitForItsScript(page, '/music?format=cd&crate=prog');
+	const spineInCrate = await readSpine('.record[tabindex="0"] [data-case="jewel"]');
+	expect(spineOnShelf).toBeGreaterThan(0.03);
+	expect(spineInCrate).toBeCloseTo(spineOnShelf, 2);
+});
+
 test('shows only the records with a note', async ({ page }) => {
 	await page.goto('/music');
 	await page.getByRole('link', { name: 'Notes' }).click();

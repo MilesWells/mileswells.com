@@ -84,15 +84,18 @@
 	}
 
 	[data-case='jewel'] {
-		border-left: 0.45em solid rgb(150 175 205);
+		--spine: 3.6%;
+		padding-left: var(--spine);
 		border-radius: 4px;
+		background: linear-gradient(rgb(150 175 205) 0 0) left / var(--spine) 100% no-repeat
+			var(--color-space-900);
 		outline: 1px solid rgb(207 232 255 / 0.35);
 	}
 
 	[data-case='jewel']::after {
 		content: '';
 		position: absolute;
-		inset: 0;
+		inset: 0 0 0 var(--spine);
 		background: linear-gradient(
 			115deg,
 			rgb(255 255 255 / 0.22),
