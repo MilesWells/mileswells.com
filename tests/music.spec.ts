@@ -216,6 +216,33 @@ test('keeps the front record when a filter removes others', async ({ page }) => 
 	await expect(frontRecord(page)).toHaveText('2112');
 });
 
+test('lifts a record out of its crate when a filter removes it', async ({ page }) => {
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
+	const removed = page.locator('main [data-piece="album asia-alpha"]');
+	await expect(removed).toBeVisible();
+	const lift = removed.evaluate(
+		(record) =>
+			new Promise<{ jump: number; height: number }>((resolve) => {
+				const start = record.getBoundingClientRect().bottom;
+				let jump: number | undefined;
+				let bottom = start;
+				const look = () => {
+					if (record.isConnected) {
+						bottom = record.getBoundingClientRect().bottom;
+						if (record.matches('[inert]')) jump ??= start - bottom;
+						requestAnimationFrame(look);
+					} else resolve({ jump: jump ?? Infinity, height: start - bottom });
+				};
+				look();
+			})
+	);
+	await page.getByRole('link', { name: 'CD', exact: true }).click();
+	const { jump, height } = await lift;
+	expect(jump, 'it starts from where it stood').toBeLessThan(10);
+	expect(height).toBeGreaterThan(80);
+	await expect(removed).toHaveCount(0);
+});
+
 test('lays out the whole crate without moving a control', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
 	await expect(frontRecord(page)).toBeVisible();
