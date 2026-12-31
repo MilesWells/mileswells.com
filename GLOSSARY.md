@@ -29,6 +29,10 @@ What a visitor picks up and opens on the page. It shows one album and its copies
 The year an album first came out. Sorting and decades use it.
 _Avoid_: Year, on its own
 
+**Filing name**:
+The form of an artist's name that sorting uses, such as "John, Elton" or "Beatles". The page never shows it.
+_Avoid_: Sort name
+
 **Pressing year**:
 The year one copy was made.
 

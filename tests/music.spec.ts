@@ -21,13 +21,17 @@ test.describe('crates', () => {
 		});
 	}
 
-	test('file a large artist alone, a small one by letter, and Various last', () => {
+	test('file a large artist alone, a small one by letter, a person by last name, and Various last', () => {
 		const crates = findCrates(albums, { ...START, grouping: 'artist' });
 		const crateOf = (artist: string) =>
 			crates.find((crate) => crate.albums.some((album) => album.artist === artist))?.name;
 		expect(crateOf('The Beatles')).toBe('The Beatles');
 		expect(crateOf('The Band')).toBe('B');
 		expect(crateOf('10cc')).toBe('0-9');
+		expect(crateOf('Billy Joel')).toBe('J');
+		expect(crateOf('Steve Miller Band')).toBe('M');
+		const crateNames = crates.map((crate) => crate.name);
+		expect(crateNames.indexOf('Elton John')).toBe(crateNames.indexOf('J') + 1);
 		expect(crates.at(-1)?.name).toBe('Various');
 	});
 
