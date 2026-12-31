@@ -16,10 +16,9 @@
 
 	const FORMAT_NAMES: Record<Format, string> = { vinyl: 'Vinyl', cd: 'CD' };
 	const DISC_DELAY = 450;
-	const TRACK_DELAY = 480;
-	const TRACK_TIME = 350;
+	const TRACK_TIME = 150;
 	const LAST_STAGGERED_TRACK = 14;
-	const TRACK_STAGGER = (OPEN_TIME - TRACK_DELAY - TRACK_TIME) / LAST_STAGGERED_TRACK;
+	const TRACK_STAGGER = (OPEN_TIME - TRACK_TIME) / LAST_STAGGERED_TRACK;
 
 	const notedCopyIndex = $derived(
 		Math.max(
@@ -88,7 +87,7 @@
 
 	<div class="details">
 		<div
-			in:fly|global={{ x: 40, delay: moveTime(350), duration: moveTime(450) }}
+			in:fly|global={{ x: 40, delay: moveTime(100), duration: moveTime(450) }}
 			out:fade|global={{ duration: moveTime(200) }}
 		>
 			<h2>{album.title}</h2>
@@ -137,7 +136,7 @@
 						<li
 							in:fly|global={{
 								x: 24,
-								delay: moveTime(TRACK_DELAY + Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER),
+								delay: moveTime(Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER),
 								duration: moveTime(TRACK_TIME)
 							}}
 						>

@@ -57,17 +57,17 @@ export function toPath(address: Address): '/music' | `/music?${string}` {
 const VARIOUS = 'Various';
 const COPIES_FOR_OWN_CRATE = 5;
 
-const filingName = (artist: string) => artist.replace(/^The /, '');
+const compareNames = (a: string, b: string) => a.localeCompare(b, 'en');
 
-const compareNames = (a: string, b: string) => filingName(a).localeCompare(filingName(b), 'en');
+const withoutThe = (title: string) => title.replace(/^The /, '');
 
 const compareYearsUnknownLast = (a: Album, b: Album) =>
 	(a.originalYear ?? Infinity) - (b.originalYear ?? Infinity) || 0;
 
 const byArtist = (a: Album, b: Album) =>
-	compareNames(a.artist, b.artist) ||
+	compareNames(a.filingName, b.filingName) ||
 	compareYearsUnknownLast(a, b) ||
-	compareNames(a.title, b.title);
+	compareNames(withoutThe(a.title), withoutThe(b.title));
 
 const byYear = (a: Album, b: Album) => compareYearsUnknownLast(a, b) || byArtist(a, b);
 
@@ -92,15 +92,18 @@ function groupByArtist(albums: Album[]): Crate[] {
 	for (const { artist, copies } of albums) {
 		copyCounts.set(artist, (copyCounts.get(artist) ?? 0) + copies.length);
 	}
-	const crateName = ({ artist }: Album) => {
+	const crateName = ({ artist, filingName }: Album) => {
 		if (artist === VARIOUS || copyCounts.get(artist)! >= COPIES_FOR_OWN_CRATE) return artist;
-		const [initial] = filingName(artist).normalize('NFKD').toUpperCase();
+		const [initial] = filingName.normalize('NFKD').toUpperCase();
 		return /[A-Z]/.test(initial) ? initial : '0-9';
 	};
 	const crates = toCrates(Map.groupBy(albums.toSorted(byArtist), crateName));
+	const cratePlace = ({ name, albums }: Crate) =>
+		name === albums[0].artist ? albums[0].filingName : name;
 	return crates.sort(
 		(a, b) =>
-			Number(a.name === VARIOUS) - Number(b.name === VARIOUS) || compareNames(a.name, b.name)
+			Number(a.name === VARIOUS) - Number(b.name === VARIOUS) ||
+			compareNames(cratePlace(a), cratePlace(b))
 	);
 }
 

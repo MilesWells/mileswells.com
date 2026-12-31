@@ -29,6 +29,7 @@ export type Copy = {
 export type Album = {
 	id: string;
 	artist: string;
+	filingName: string;
 	title: string;
 	originalYear: number | null;
 	styles: string[];

@@ -11,7 +11,10 @@ import {
 import { CACHE_DIR_OUTSIDE_REPO, requestCount } from './cached-fetch.ts';
 import {
 	ARTISTS_BY_CRATE,
+	FILING_NAMES_OF_PEOPLE,
 	NOTES_BY_RELEASE_ID,
+	ORIGINAL_YEARS_BY_RELEASE_ID,
+	PRESSING_YEARS_BY_RELEASE_ID,
 	TITLES_BY_ARTIST_AND_DISCOGS_TITLE,
 	TRACK_TITLES_BY_RELEASE_ID_AND_POSITION
 } from './curation.ts';
@@ -57,12 +60,15 @@ function toCopy(row: ExportRow): Copy {
 		format: toFormat(row.Format),
 		formatDetails: row.Format,
 		label: row.Label.split(',')[0],
-		pressingYear: Number(row.Released) || null,
+		pressingYear: PRESSING_YEARS_BY_RELEASE_ID[releaseId] ?? (Number(row.Released) || null),
 		note: NOTES_BY_RELEASE_ID[releaseId]
 	};
 }
 
 const withoutDiscogsNumber = (artist: string) => artist.replace(/ \(\d+\)$/, '');
+
+const toFilingName = (artist: string) =>
+	FILING_NAMES_OF_PEOPLE[artist] ?? artist.replace(/^The /, '');
 
 const toFirstCreditedArtist = ({ artists: [firstCredited] }: MasterOrRelease) =>
 	withoutDiscogsNumber(firstCredited.name);
@@ -165,18 +171,27 @@ function fetchWork(workKey: string): Promise<MasterOrRelease> {
 	return (kind === 'master' ? fetchMaster : fetchRelease)(Number(discogsId));
 }
 
+const CURATION_BY_RELEASE_ID: Record<string, Record<number, unknown>> = {
+	note: NOTES_BY_RELEASE_ID,
+	'original year': ORIGINAL_YEARS_BY_RELEASE_ID,
+	'pressing year': PRESSING_YEARS_BY_RELEASE_ID,
+	'set of track titles': TRACK_TITLES_BY_RELEASE_ID_AND_POSITION
+};
+
 function findUnusedCuration(usedNames: Set<string>): string[] {
 	const releaseIds = new Set(rows.map((row) => row.release_id));
 	return [
 		...[...crateByName.keys()]
 			.filter((name) => !usedNames.has(name))
 			.map((name) => `${name} is in curation.ts but not in the CSV`),
-		...Object.keys(NOTES_BY_RELEASE_ID)
-			.filter((releaseId) => !releaseIds.has(releaseId))
-			.map((releaseId) => `The note for ${releaseId} has no copy in the CSV`),
-		...Object.keys(TRACK_TITLES_BY_RELEASE_ID_AND_POSITION)
-			.filter((releaseId) => !releaseIds.has(releaseId))
-			.map((releaseId) => `The track titles for ${releaseId} have no copy in the CSV`)
+		...Object.keys(FILING_NAMES_OF_PEOPLE)
+			.filter((name) => !usedNames.has(name))
+			.map((name) => `The filing name of ${name} has no album in the CSV`),
+		...Object.entries(CURATION_BY_RELEASE_ID).flatMap(([subject, curation]) =>
+			Object.keys(curation)
+				.filter((releaseId) => !releaseIds.has(releaseId))
+				.map((releaseId) => `The ${subject} for ${releaseId} has no copy in the CSV`)
+		)
 	];
 }
 
@@ -201,8 +216,9 @@ for (const [workKey, copies] of rowsByWork) {
 	albums.push({
 		id,
 		artist,
+		filingName: toFilingName(artist),
 		title,
-		originalYear: work.year || null,
+		originalYear: ORIGINAL_YEARS_BY_RELEASE_ID[Number(copies[0].release_id)] ?? (work.year || null),
 		styles: work.styles ?? [],
 		genreCrate,
 		copies: copies.map(toCopy)
