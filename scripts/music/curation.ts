@@ -241,6 +241,15 @@ export const TITLES_BY_ARTIST_AND_DISCOGS_TITLE: Record<string, string> = {
 	'Led Zeppelin: Untitled': 'Led Zeppelin IV'
 };
 
+export const TRACK_TITLES_BY_RELEASE_ID_AND_POSITION: Record<number, Record<string, string>> = {
+	2076475: { A1: 'In Them Old Cotton Fields Back Home' },
+	8369684: { C2: "What's Made Milwaukee Famous (Has Made A Loser Out Of Me)" },
+	9325157: { A1: 'Shine On Through' },
+	13539822: { C2: 'Poor Poor Pitiful Me' },
+	15409471: { '2': 'If You Love Somebody Set Them Free' },
+	18263875: { A1a: 'Shine On You Crazy Diamond (1-5)', B3a: 'Shine On You Crazy Diamond (6-9)' }
+};
+
 export const NOTES_BY_RELEASE_ID: Record<number, string> = {
 	13127583: 'Signed by Nigel Olsson.'
 };

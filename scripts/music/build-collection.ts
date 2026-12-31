@@ -12,7 +12,8 @@ import { CACHE_DIR_OUTSIDE_REPO, requestCount } from './cached-fetch.ts';
 import {
 	ARTISTS_BY_CRATE,
 	NOTES_BY_RELEASE_ID,
-	TITLES_BY_ARTIST_AND_DISCOGS_TITLE
+	TITLES_BY_ARTIST_AND_DISCOGS_TITLE,
+	TRACK_TITLES_BY_RELEASE_ID_AND_POSITION
 } from './curation.ts';
 import {
 	fetchMaster,
@@ -71,14 +72,64 @@ function toTitleOfOwnedEdition(artist: string, row: ExportRow): string {
 	return TITLES_BY_ARTIST_AND_DISCOGS_TITLE[`${artist}: ${title}`] ?? title;
 }
 
+const withoutTranslation = (title: string) => title.split(' = ')[0];
+
 const toTracks = ({ tracklist }: MasterOrRelease): Track[] =>
 	tracklist
 		.filter(({ type_ }) => type_ !== 'heading')
 		.map(({ position, title, duration, sub_tracks }) => ({
-			position: position || (sub_tracks?.[0].position ?? ''),
-			title,
+			position: (position || (sub_tracks?.[0].position ?? '')).trim(),
+			title: withoutTranslation(title.replace(/\s+/g, ' ').trim()),
 			duration
 		}));
+
+function withCorrectedTitles(tracks: Track[], releaseId: number): Track[] {
+	const corrections = TRACK_TITLES_BY_RELEASE_ID_AND_POSITION[releaseId] ?? {};
+	return tracks.map((track) => ({ ...track, title: corrections[track.position] ?? track.title }));
+}
+
+const toSeconds = (duration: string) =>
+	duration.split(':').reduce((seconds, part) => seconds * 60 + Number(part), 0);
+
+const toTitleKey = (title: string) =>
+	title
+		.normalize('NFKD')
+		.toLowerCase()
+		.replace(/&/g, 'and')
+		.replace(/[^\p{L}\p{N}]/gu, '');
+
+function toDurationByUniqueTitle(tracks: Track[]): Map<string, string> {
+	const tracksByTitle = Map.groupBy(tracks, ({ title }) => toTitleKey(title));
+	return new Map(
+		[...tracksByTitle]
+			.filter(([, sameTitle]) => sameTitle.length === 1)
+			.map(([titleKey, [{ duration }]]) => [titleKey, duration])
+	);
+}
+
+const MAX_SECONDS_APART_FOR_THE_SAME_RECORDING = 15;
+
+function withMissingDurationsFrom(work: MasterOrRelease, pressingTracks: Track[]): Track[] {
+	const pressingDurations = toDurationByUniqueTitle(pressingTracks);
+	const workDurations = toDurationByUniqueTitle(toTracks(work));
+	const hasSameRecordings = [...pressingDurations].every(([titleKey, duration]) => {
+		const workDuration = workDurations.get(titleKey);
+		if (!duration || !workDuration) return true;
+		const secondsApart = Math.abs(toSeconds(duration) - toSeconds(workDuration));
+		return secondsApart <= MAX_SECONDS_APART_FOR_THE_SAME_RECORDING;
+	});
+	if (!hasSameRecordings) return pressingTracks;
+	return pressingTracks.map((track) => {
+		const titleKey = toTitleKey(track.title);
+		if (track.duration || !pressingDurations.has(titleKey)) return track;
+		return { ...track, duration: workDurations.get(titleKey) ?? '' };
+	});
+}
+
+async function fetchTracksOfPressing(releaseId: number, work: MasterOrRelease): Promise<Track[]> {
+	const pressingTracks = toTracks(await fetchRelease(releaseId));
+	return withMissingDurationsFrom(work, withCorrectedTitles(pressingTracks, releaseId));
+}
 
 const toId = (artist: string, title: string) =>
 	`${artist} ${title}`
@@ -122,7 +173,10 @@ function findUnusedCuration(usedNames: Set<string>): string[] {
 			.map((name) => `${name} is in curation.ts but not in the CSV`),
 		...Object.keys(NOTES_BY_RELEASE_ID)
 			.filter((releaseId) => !releaseIds.has(releaseId))
-			.map((releaseId) => `The note for ${releaseId} has no copy in the CSV`)
+			.map((releaseId) => `The note for ${releaseId} has no copy in the CSV`),
+		...Object.keys(TRACK_TITLES_BY_RELEASE_ID_AND_POSITION)
+			.filter((releaseId) => !releaseIds.has(releaseId))
+			.map((releaseId) => `The track titles for ${releaseId} have no copy in the CSV`)
 	];
 }
 
@@ -153,7 +207,7 @@ for (const [workKey, copies] of rowsByWork) {
 		genreCrate,
 		copies: copies.map(toCopy)
 	});
-	tracklists[id] = toTracks(work);
+	tracklists[id] = await fetchTracksOfPressing(Number(copies[0].release_id), work);
 	if (tracklists[id].length === 0) problems.push(`${id} has no tracklist`);
 }
 
