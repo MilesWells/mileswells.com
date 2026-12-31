@@ -199,6 +199,19 @@ test('lays out the whole crate without moving a control', async ({ page }) => {
 	await expect(frontRecord(page)).toBeVisible();
 });
 
+test.describe('on a high-density screen', () => {
+	test.use({ deviceScaleFactor: 3 });
+
+	test('loads the smallest cover for a record deep in a crate', async ({ page }) => {
+		await page.goto('/music');
+		const deepCover = crateLinks(page).first().locator('img').nth(10);
+		await expect(deepCover).toHaveJSProperty('complete', true);
+		expect(await deepCover.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(
+			/-96\.webp$/
+		);
+	});
+});
+
 test('finds a record from the first page and returns to the crates', async ({ page }) => {
 	await page.goto('/music');
 	await page.getByRole('searchbox').pressSequentially('beatles sgt pepper');
