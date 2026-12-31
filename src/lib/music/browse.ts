@@ -3,11 +3,14 @@ import { GENRE_CRATES, type Album, type Format } from './collection.ts';
 export const GROUPINGS = ['genre', 'artist', 'decade'] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 
+export type Layout = 'bin' | 'grid';
+
 export type Crate = { id: string; name: string; albums: Album[] };
 
 export type Address = {
 	grouping: Grouping;
 	crateId: string | null;
+	layout: Layout;
 	format: Format | null;
 	hasNote: boolean;
 	search: string;
@@ -16,6 +19,7 @@ export type Address = {
 export const START: Address = {
 	grouping: 'genre',
 	crateId: null,
+	layout: 'bin',
 	format: null,
 	hasNote: false,
 	search: ''
@@ -28,6 +32,7 @@ export function parseAddress(params: URLSearchParams): Address {
 	return {
 		grouping: oneOf(GROUPINGS, params.get('by')) ?? START.grouping,
 		crateId: params.get('crate'),
+		layout: params.get('layout') === 'grid' ? 'grid' : 'bin',
 		format: oneOf(['vinyl', 'cd'], params.get('format')),
 		hasNote: params.has('notes'),
 		search: params.get('q') ?? ''
@@ -38,6 +43,7 @@ export function toPath(address: Address): '/music' | `/music?${string}` {
 	const params = new URLSearchParams();
 	if (address.grouping !== START.grouping) params.set('by', address.grouping);
 	if (address.crateId) params.set('crate', address.crateId);
+	if (address.layout !== START.layout) params.set('layout', address.layout);
 	if (address.format) params.set('format', address.format);
 	if (address.hasNote) params.set('notes', '1');
 	if (address.search) params.set('q', address.search);

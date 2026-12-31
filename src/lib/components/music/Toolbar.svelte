@@ -4,7 +4,11 @@
 	import { GROUPINGS, toPath, type Address, type Crate, type Grouping } from '$lib/music/browse';
 	import Choice from './Choice.svelte';
 
-	let { address, crates }: { address: Address; crates: Crate[] } = $props();
+	let {
+		address,
+		crates,
+		hasOpenCrate
+	}: { address: Address; crates: Crate[]; hasOpenCrate: boolean } = $props();
 
 	const GROUPING_NAMES: Record<Grouping, string> = {
 		genre: 'Genre',
@@ -95,6 +99,12 @@
 			}
 		]}
 	/>
+
+	{#if hasOpenCrate}
+		<a class="layout" href={linkTo({ layout: address.layout === 'bin' ? 'grid' : 'bin' })}>
+			{address.layout === 'bin' ? 'Lay it out' : 'Back in the crate'}
+		</a>
+	{/if}
 </search>
 
 <style>
@@ -122,6 +132,15 @@
 
 	select {
 		width: 9rem;
+	}
+
+	.layout {
+		padding: 0.6rem 1.1rem;
+		border-radius: 99px;
+		background: var(--color-amber);
+		color: var(--color-space-950);
+		font-weight: 650;
+		text-decoration: none;
 	}
 
 	input::placeholder {

@@ -1,16 +1,26 @@
 <script lang="ts">
+	import { cubicInOut } from 'svelte/easing';
+	import { flip } from 'svelte/animate';
+	import { fade } from 'svelte/transition';
 	import type { Crate } from '$lib/music/browse';
+	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
+	import { moveTime } from '$lib/music/motion.svelte';
 	import Sleeve from './Sleeve.svelte';
 
 	let { crate }: { crate: Crate } = $props();
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<section aria-label={crate.name} tabindex="0">
+<section aria-label={crate.name} tabindex="0" out:fade|global={{ duration: moveTime(300) }}>
 	<ul role="list">
-		{#each crate.albums as album (album.id)}
-			<li>
-				<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px" />
+		{#each crate.albums as album, appearanceOrder (album.id)}
+			<li animate:flip={{ duration: moveTime(650), easing: cubicInOut }}>
+				<div
+					in:receiveSleeve|global={{ key: album.id, appearanceOrder }}
+					out:sendSleeve|global={{ key: album.id }}
+				>
+					<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px" />
+				</div>
 
 				<b>{album.title}</b>
 
