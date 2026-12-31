@@ -262,3 +262,30 @@ test('splits a short note into label lines, and refuses a long one', ({ viewport
 	expect(toLabelLines('Signed by Nigel Olsson.')).toEqual(['Signed by', 'Nigel Olsson.']);
 	expect(toLabelLines('Found in a box that my uncle left behind')).toBeNull();
 });
+
+test.describe('the motion switch', () => {
+	const spinning = (page: Page) =>
+		openRecord(page).evaluate((dialog) =>
+			dialog
+				.getAnimations({ subtree: true })
+				.some((animation) => animation.effect!.getComputedTiming().iterations === Infinity)
+		);
+	const alpha = '/music?crate=prog&record=asia-alpha';
+
+	for (const { setting, isOn } of [
+		{ setting: 'reduce', isOn: false },
+		{ setting: 'no-preference', isOn: true }
+	] as const) {
+		test(`starts from the "${setting}" setting and remembers a change`, async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: setting });
+			await page.goto(alpha);
+			await expect.poll(() => spinning(page)).toBe(isOn);
+			await page.keyboard.press('Escape');
+			const motionSwitch = page.getByRole('switch', { name: 'Motion' });
+			await expect(motionSwitch).toBeChecked({ checked: isOn });
+			await motionSwitch.click();
+			await page.goto(alpha);
+			await expect.poll(() => spinning(page)).toBe(!isOn);
+		});
+	}
+});

@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { afterNavigate, goto } from '$app/navigation';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
+	import MotionSwitch from '$lib/components/music/MotionSwitch.svelte';
 	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
 	import RecordBin from '$lib/components/music/RecordBin.svelte';
 	import Shelf from '$lib/components/music/Shelf.svelte';
@@ -18,6 +19,7 @@
 		toPath,
 		type Address
 	} from '$lib/music/browse';
+	import { motion } from '$lib/music/motion.svelte';
 	import { loadTracklists } from '$lib/music/tracklists';
 
 	const artistCount = new Set(albums.map(({ artist }) => artist).filter((a) => a !== 'Various'))
@@ -28,7 +30,14 @@
 	let isHydrated = $state(false);
 	onMount(() => (isHydrated = true));
 
+	const ARRIVAL_TIME = 3000;
 	let isArrival = $state(true);
+	function endArrivalSoTheMotionSwitchCannotReplayIt() {
+		const timer = setTimeout(() => (isArrival = false), ARRIVAL_TIME);
+		return () => clearTimeout(timer);
+	}
+	onMount(endArrivalSoTheMotionSwitchCannotReplayIt);
+
 	let wasOpenedHere = false;
 	let isPuttingBack = false;
 	let main: HTMLElement;
@@ -55,6 +64,8 @@
 		const firstReachableLink = newView?.querySelector<HTMLElement>('a:not([tabindex="-1"])');
 		(crateLeft ?? firstReachableLink)?.focus();
 	}
+
+	const motionLevel = $derived(motion.isReduced ? 'reduced' : 'full');
 
 	const address = $derived(isHydrated ? parseAddress(page.url.searchParams) : PRERENDERED_ADDRESS);
 	const crates = $derived(findCrates(albums, address));
@@ -83,10 +94,17 @@
 
 <WarpStars streaksOnChangeOf="{address.grouping} {address.format} {address.hasNote}" />
 
-<div class="sweet-tunes" data-sveltekit-keepfocus data-sveltekit-noscroll>
+<div
+	class="sweet-tunes"
+	data-motion={isHydrated ? motionLevel : undefined}
+	data-sveltekit-keepfocus
+	data-sveltekit-noscroll
+>
 	<header>
 		<div class="title">
 			<a class="home" href={resolve('/')}>← Miles Wells</a>
+
+			<MotionSwitch />
 
 			<h1>Sweet Tunes</h1>
 
@@ -142,6 +160,10 @@
 		height: 100dvh;
 	}
 
+	.sweet-tunes[data-motion='reduced'] :global(*) {
+		transition: none;
+	}
+
 	header {
 		position: relative;
 		z-index: 5;
@@ -152,14 +174,10 @@
 	}
 
 	.title {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
 		gap: 0 1.2rem;
 		align-items: baseline;
-		width: 100%;
-	}
-
-	.home {
 		width: 100%;
 	}
 
@@ -181,6 +199,7 @@
 	}
 
 	.home {
+		grid-column: 1 / 3;
 		font-size: 0.9rem;
 		text-decoration: none;
 	}
@@ -219,8 +238,9 @@
 			padding: 0.8rem 1rem;
 		}
 
-		.title {
-			justify-content: space-between;
+		.title p {
+			grid-column: 2 / 4;
+			text-align: right;
 		}
 
 		h1 {
