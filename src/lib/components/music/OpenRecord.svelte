@@ -113,7 +113,7 @@
 			onintroend={() => (stage = 'disc is out')}
 			out:sendSleeve|global={{ key: album.id, duration: moveTime(SLEEVE_FLIGHT_TIME) }}
 		>
-			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" />
+			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" loadsFirst />
 		</div>
 	</div>
 

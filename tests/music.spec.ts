@@ -199,6 +199,23 @@ test('lays out the whole crate without moving a control', async ({ page }) => {
 	await expect(frontRecord(page)).toBeVisible();
 });
 
+test('loads the front record of the next crate before the records deep in this one', async ({
+	page
+}) => {
+	const requested: string[] = [];
+	page.on('request', (request) => requested.push(request.url()));
+	await page.goto('/music');
+	const findSource = async (crateIndex: number, depth: number) => {
+		const cover = crateLinks(page).nth(crateIndex).locator('img').nth(depth);
+		await expect(cover).not.toHaveJSProperty('currentSrc', '');
+		return cover.evaluate((img: HTMLImageElement) => img.currentSrc);
+	};
+	const frontOfNextCrate = requested.indexOf(await findSource(1, 0));
+	const deepInFirstCrate = requested.indexOf(await findSource(0, 10));
+	expect(frontOfNextCrate).toBeGreaterThanOrEqual(0);
+	expect(frontOfNextCrate).toBeLessThan(deepInFirstCrate);
+});
+
 test.describe('on a high-density screen', () => {
 	test.use({ deviceScaleFactor: 3 });
 
