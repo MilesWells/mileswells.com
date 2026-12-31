@@ -1,6 +1,5 @@
 <script lang="ts">
-	// Deterministic PRNG so server and client render identical stars.
-	function mulberry32(seed: number) {
+	function createSameRandomOnServerAndClient(seed: number) {
 		return () => {
 			seed |= 0;
 			seed = (seed + 0x6d2b79f5) | 0;
@@ -11,7 +10,7 @@
 	}
 
 	function stars(count: number, seed: number, color: string) {
-		const rand = mulberry32(seed);
+		const rand = createSameRandomOnServerAndClient(seed);
 		return Array.from(
 			{ length: count },
 			() => `${(rand() * 100).toFixed(2)}vw ${(rand() * 200).toFixed(2)}vh 0 ${color}`

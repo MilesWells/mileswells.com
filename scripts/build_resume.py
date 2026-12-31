@@ -1,15 +1,3 @@
-"""Builds static/miles-wells-resume.pdf.
-
-Requires reportlab (pip install reportlab). Run from the repo root:
-
-    python3 scripts/build_resume.py
-
-The text is duplicated from src/lib/components/Hero.svelte, src/lib/jobs.ts,
-Skills.svelte and Education.svelte; update it here when the site content changes.
-Margins and leading are tuned so the page fits on one sheet with no single-word
-last lines, so re-check the output after changing text or spacing.
-"""
-
 from pathlib import Path
 
 from reportlab.lib.colors import Color, black
@@ -29,6 +17,7 @@ from reportlab.platypus import (
 OUT = Path(__file__).resolve().parent.parent / "static" / "miles-wells-resume.pdf"
 MARGIN_X = 38
 MARGIN_Y = 46
+FRAME_PADDING = 6
 BODY = 10.5
 LEADING = 13.6
 
@@ -105,7 +94,7 @@ doc = SimpleDocTemplate(
     author="Miles Wells",
     invariant=1,
 )
-width = letter[0] - 2 * MARGIN_X - 12  # frame has 6pt padding each side
+width = letter[0] - 2 * (MARGIN_X + FRAME_PADDING)
 
 
 def heading(text):

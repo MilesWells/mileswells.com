@@ -55,6 +55,9 @@ Save the final output of every `/pstack:teach` and `/mattpocock-skills:teach` ru
 ### Code
 
 - Names say what they hold. A name for a concept in `GLOSSARY.md` uses the glossary term. A name that holds an id ends in `Id`. The rule applies to new and changed names, so do not rename others on the way past.
+- Do not write comments, in any language. JSDoc and docstrings are comments too. Only tool directives are allowed, such as `eslint-disable-next-line` or `svelte-ignore`, and without an explanation after them. `eslint/no-comments.js` enforces this in scripts, components, and stylesheets. Nothing enforces it in shell and Python.
+- Let the code explain itself, first through descriptive names. Name the reason when it is not obvious: a constant, a condition, or a function can carry it. A test title can say what must stay true, and a pull request's **Decisions** section can say why.
+- Treat a function that is hard to name as a sign that it does too much. Break it up until each part has a plain name.
 - Shape every component by `.claude/skills/components/SKILL.md`. Read it before you write or review one.
 
 ### Tests

@@ -10,8 +10,7 @@ const RECORDED_GZIP_BYTES: Record<string, number> = {
 	other: 434
 };
 
-// Each build gets a new version number and file names, which moves the gzip size by a few bytes.
-const BUILD_NOISE_BYTES = 40;
+const NEW_VERSION_AND_FILE_NAMES_BYTES = 40;
 
 test('loads no more than the recorded size', async ({ page }, testInfo) => {
 	test.skip(testInfo.project.name === 'phone', 'the phone loads the same files');
@@ -32,7 +31,9 @@ test('loads no more than the recorded size', async ({ page }, testInfo) => {
 		loaded[type] = (loaded[type] ?? 0) + bytes;
 
 	const grown = Object.entries(loaded)
-		.filter(([type, bytes]) => bytes > (RECORDED_GZIP_BYTES[type] ?? 0) + BUILD_NOISE_BYTES)
+		.filter(
+			([type, bytes]) => bytes > (RECORDED_GZIP_BYTES[type] ?? 0) + NEW_VERSION_AND_FILE_NAMES_BYTES
+		)
 		.map(([type, bytes]) => `${type}: ${RECORDED_GZIP_BYTES[type] ?? 0} -> ${bytes}`);
 	expect(grown, 'gzip bytes that the landing page loads').toEqual([]);
 	expect(Object.keys(loaded).sort()).toEqual(Object.keys(RECORDED_GZIP_BYTES).sort());
