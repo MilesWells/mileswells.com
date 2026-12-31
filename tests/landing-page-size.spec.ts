@@ -2,9 +2,9 @@ import { gzipSync } from 'node:zlib';
 import { expect, test } from './fixtures.ts';
 
 const RECORDED_GZIP_BYTES: Record<string, number> = {
-	document: 5258,
-	stylesheet: 4639,
-	script: 36173,
+	document: 5293,
+	stylesheet: 4667,
+	script: 36224,
 	font: 70570,
 	image: 8513,
 	other: 434

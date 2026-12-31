@@ -13,7 +13,7 @@ test('copies the address that the email link uses', async ({ page, context }) =>
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/');
 	const mailto = await page.locator('a[href^="mailto:"]').getAttribute('href');
-	await page.getByRole('button', { name: 'Copy email address' }).click();
+	await page.getByRole('button', { name: 'Copy email address', disabled: false }).click();
 	await expect(page.getByRole('status')).toHaveText('Copied to clipboard');
 	expect(`mailto:${await page.evaluate(() => navigator.clipboard.readText())}`).toBe(mailto);
 });
@@ -41,5 +41,10 @@ test.describe('without JavaScript', () => {
 		await page.goto('/');
 		for (const name of ['Experience', 'Skills', 'Education'])
 			await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+	});
+
+	test('disables the copy button', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: 'Copy email address' })).toBeDisabled();
 	});
 });
