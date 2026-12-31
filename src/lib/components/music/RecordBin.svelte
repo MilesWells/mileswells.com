@@ -388,22 +388,22 @@
 	.caption button {
 		display: grid;
 		place-items: center;
-		width: 3.4rem;
-		height: 2.75rem;
-		border: 1px solid var(--key-edge);
-		border-radius: 8px;
-		background: var(--key-up);
-		box-shadow: var(--key-up-shadow);
-		color: var(--color-amber);
+		width: 2.9rem;
+		height: 2.9rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--spun-metal);
+		box-shadow: var(--button-up-shadow);
+		color: var(--engraving);
 	}
 
 	.caption button:hover {
-		filter: brightness(1.15);
+		filter: brightness(1.12);
 	}
 
 	.caption button:active {
-		background: var(--key-down);
-		box-shadow: var(--key-down-shadow);
+		box-shadow: var(--button-down-shadow);
+		scale: 0.95;
 	}
 
 	nav {
@@ -446,7 +446,7 @@
 
 	nav button[aria-current] {
 		padding-bottom: 0.75rem;
-		background: var(--amber-key);
+		background: linear-gradient(#ffd0a0, var(--color-amber) 45%, #e88f3f);
 		color: var(--color-space-950);
 		font-weight: 650;
 	}

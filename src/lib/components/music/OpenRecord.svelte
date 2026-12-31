@@ -205,11 +205,13 @@
 		right: 1.5rem;
 		z-index: 3;
 		padding: 0.6rem 1.1rem;
-		border: 1px solid var(--key-edge);
-		border-radius: 8px;
-		background: var(--amber-key);
-		box-shadow: var(--amber-key-shadow);
-		color: var(--color-space-950);
+		border: 1px solid #4f493d;
+		border-radius: 4px;
+		background: url('$lib/music/brushed-metal.svg'), linear-gradient(#ece8de, #b9b3a6);
+		box-shadow:
+			inset 0 1px 0 #fff,
+			0 3px 6px rgb(0 0 0 / 0.6);
+		color: var(--engraving);
 		font-weight: 650;
 	}
 
@@ -218,7 +220,7 @@
 	}
 
 	.close:active {
-		box-shadow: inset 0 3px 6px rgb(120 55 0 / 0.6);
+		box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.5);
 	}
 
 	.object {
@@ -282,10 +284,9 @@
 		position: relative;
 		width: 100%;
 		padding: 0.55rem 0.8rem 0.55rem 1.6rem;
-		border: 1px solid var(--key-edge);
-		border-radius: 8px;
-		background: var(--key-up);
-		box-shadow: var(--key-up-shadow);
+		border: 1px solid color-mix(in srgb, var(--color-azure) 30%, transparent);
+		border-radius: 3px;
+		background: var(--dial-glass);
 		font-size: 0.92rem;
 		text-align: left;
 	}
@@ -294,24 +295,23 @@
 		content: '';
 		position: absolute;
 		inset: 0.7rem auto 0.7rem 0.7rem;
-		width: 3px;
-		border-radius: 2px;
-		background: var(--lamp-off);
+		width: 2px;
+		background: color-mix(in srgb, var(--color-azure) 35%, transparent);
 	}
 
 	.copies button:hover {
-		filter: brightness(1.1);
+		border-color: var(--color-azure);
 	}
 
-	.copies button:active,
 	.copies button[aria-pressed='true'] {
-		background: var(--key-down);
-		box-shadow: var(--key-down-shadow);
+		border-color: var(--color-azure);
+		box-shadow: inset 0 0 22px rgb(47 91 234 / 0.6);
+		text-shadow: var(--dial-text-glow);
 	}
 
 	.copies button[aria-pressed='true']::before {
-		background: var(--color-amber);
-		box-shadow: var(--lamp-glow);
+		background: #ff5b45;
+		box-shadow: 0 0 7px #ff5b45;
 	}
 
 	.copies small {

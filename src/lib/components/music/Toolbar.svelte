@@ -4,6 +4,7 @@
 	import { GROUPINGS, toPath, type Address, type Crate, type Grouping } from '$lib/music/browse';
 	import SearchIcon from '../icons/SearchIcon.svelte';
 	import Choice from './Choice.svelte';
+	import MotionSwitch from './MotionSwitch.svelte';
 
 	let {
 		address,
@@ -22,6 +23,8 @@
 		{ name: 'Vinyl', format: 'vinyl' },
 		{ name: 'CD', format: 'cd' }
 	] as const;
+
+	const FM_MEGAHERTZ = [88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108];
 
 	const linkTo = (changes: Partial<Address>) => resolve(toPath({ ...address, ...changes }));
 
@@ -49,135 +52,163 @@
 	});
 </script>
 
-<search>
-	<label class="dial">
-		<SearchIcon />
+<div class="toolbar">
+	<search>
+		<label class="dial">
+			<SearchIcon />
 
-		<input
-			type="search"
-			placeholder="Search artist, album, style"
-			aria-label="Search the collection"
-			bind:this={searchField}
-			{@attach showSearchUnlessTyping}
-			oninput={(event) => searchFor(event.currentTarget.value)}
+			<input
+				type="search"
+				placeholder="Search artist, album, style"
+				aria-label="Search the collection"
+				bind:this={searchField}
+				{@attach showSearchUnlessTyping}
+				oninput={(event) => searchFor(event.currentTarget.value)}
+			/>
+
+			<span class="scale" aria-hidden="true">
+				{#each FM_MEGAHERTZ as megahertz (megahertz)}
+					<span>{megahertz}</span>
+				{/each}
+			</span>
+		</label>
+
+		<Choice
+			label="Group by"
+			options={GROUPINGS.map((grouping) => ({
+				name: GROUPING_NAMES[grouping],
+				href: linkTo({ grouping, crateId: null }),
+				isCurrent: grouping === address.grouping
+			}))}
 		/>
-	</label>
 
-	<Choice
-		label="Group by"
-		options={GROUPINGS.map((grouping) => ({
-			name: GROUPING_NAMES[grouping],
-			href: linkTo({ grouping, crateId: null }),
-			isCurrent: grouping === address.grouping
-		}))}
-	/>
+		<select
+			aria-label="Crate"
+			value={listedCrateId ?? ''}
+			onchange={(event) =>
+				goto(linkTo({ crateId: event.currentTarget.value || null, search: '' }), {
+					keepFocus: true
+				})}
+		>
+			<option value="">All crates</option>
 
-	<select
-		aria-label="Crate"
-		value={listedCrateId ?? ''}
-		onchange={(event) =>
-			goto(linkTo({ crateId: event.currentTarget.value || null, search: '' }), {
-				keepFocus: true
-			})}
-	>
-		<option value="">All crates</option>
+			{#each crates as crate (crate.id)}
+				<option value={crate.id}>{crate.name}</option>
+			{/each}
+		</select>
 
-		{#each crates as crate (crate.id)}
-			<option value={crate.id}>{crate.name}</option>
-		{/each}
-	</select>
+		<Choice
+			label="Format"
+			options={FORMATS.map(({ name, format }) => ({
+				name,
+				href: linkTo({ format }),
+				isCurrent: format === address.format
+			}))}
+		/>
 
-	<Choice
-		label="Format"
-		options={FORMATS.map(({ name, format }) => ({
-			name,
-			href: linkTo({ format }),
-			isCurrent: format === address.format
-		}))}
-	/>
+		<Choice
+			label="Only records with"
+			options={[
+				{
+					name: 'Notes',
+					href: linkTo({ hasNote: !address.hasNote }),
+					isCurrent: address.hasNote
+				}
+			]}
+		/>
 
-	<Choice
-		label="Only records with"
-		options={[
-			{
-				name: 'Notes',
-				href: linkTo({ hasNote: !address.hasNote }),
-				isCurrent: address.hasNote
-			}
-		]}
-	/>
+		{#if hasOpenCrate}
+			<a class="layout" href={linkTo({ layout: address.layout === 'bin' ? 'grid' : 'bin' })}>
+				{address.layout === 'bin' ? 'Lay it out' : 'Back in the crate'}
+			</a>
+		{/if}
+	</search>
 
-	{#if hasOpenCrate}
-		<a class="layout" href={linkTo({ layout: address.layout === 'bin' ? 'grid' : 'bin' })}>
-			{address.layout === 'bin' ? 'Lay it out' : 'Back in the crate'}
-		</a>
-	{/if}
-</search>
+	<MotionSwitch />
+</div>
 
 <style>
-	search {
+	.toolbar {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.6rem;
-		align-items: stretch;
-		width: 100%;
-		font-size: 0.9rem;
+		gap: 0.6rem 1.1rem;
+		align-items: end;
+		font-size: 0.8rem;
+	}
+
+	search {
+		display: contents;
 	}
 
 	.dial {
 		position: relative;
 		display: flex;
-		flex: 0 1 20rem;
-		gap: 0.6rem;
+		flex: 1 0 100%;
+		gap: 0.7rem;
 		align-items: center;
-		padding: 0 0.6rem 0.4rem 0.9rem;
+		height: 3.6rem;
+		padding: 0 1.2rem;
 		overflow: hidden;
-		border: 1px solid var(--key-edge);
-		border-radius: 8px;
-		background: var(--well);
-		box-shadow: var(--well-shadow);
-		color: var(--color-amber);
+		border: 2px solid var(--dial-glass-edge);
+		border-radius: 3px;
+		background: var(--dial-glass);
+		box-shadow: var(--dial-glass-shadow);
+		color: var(--color-azure);
 		cursor: text;
 	}
 
-	.dial::before,
-	.dial::after {
-		content: '';
-		position: absolute;
-		bottom: 0;
-	}
-
-	.dial::before {
-		inset-inline: 0.9rem;
-		height: 6px;
-		background:
-			repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 2.5rem),
-			repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 0.5rem) bottom / 100% 3px
-				no-repeat;
-		opacity: 0.45;
-		transition: opacity 0.3s;
-	}
-
-	.dial::after {
-		left: 0.9rem;
-		width: 2px;
-		height: 9px;
-		background: var(--color-cyan);
-		box-shadow: 0 0 6px var(--color-cyan);
-		transition: left 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
-	}
-
 	.dial:focus-within {
-		outline: 2px solid var(--color-cyan);
+		outline: 2px solid #12308f;
 		outline-offset: 2px;
 	}
 
-	.dial:focus-within::before {
-		opacity: 0.9;
+	.scale {
+		position: relative;
+		display: flex;
+		flex: 1.8;
+		justify-content: space-between;
+		padding-bottom: 1rem;
+		font: 500 0.95rem/1 var(--font-display);
+		text-shadow: var(--dial-text-glow);
 	}
 
-	.dial:focus-within::after {
-		left: calc(100% - 0.9rem - 2px);
+	.scale span {
+		width: 2rem;
+		text-align: center;
+	}
+
+	.scale::before,
+	.scale::after {
+		content: '';
+		position: absolute;
+	}
+
+	.scale::before {
+		--megahertz: calc((100% - 1px) / 20);
+		inset: auto 1rem 0;
+		height: 0.7rem;
+		border-bottom: 2px solid;
+		background:
+			repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--megahertz)),
+			repeating-linear-gradient(
+					90deg,
+					currentColor 0 1px,
+					transparent 1px calc(var(--megahertz) / 5)
+				)
+				bottom / 100% 40% no-repeat;
+		filter: drop-shadow(0 0 4px var(--color-azure));
+	}
+
+	.scale::after {
+		inset: -0.5rem auto -0.5rem 15%;
+		width: 2px;
+		background: #ff5b45;
+		box-shadow: 0 0 7px #ff5b45;
+		transition: left 0.7s cubic-bezier(0.3, 1.2, 0.4, 1);
+	}
+
+	.dial:focus-within .scale::after {
+		left: 72%;
 	}
 
 	input {
@@ -189,27 +220,33 @@
 		background: none;
 		color: var(--color-ice);
 		font: inherit;
+		font-size: 1rem;
+		text-shadow: var(--dial-text-glow);
 	}
 
 	input::placeholder {
-		color: var(--color-ice);
-		opacity: 0.75;
+		color: var(--color-azure);
+		opacity: 1;
 	}
 
 	select {
-		width: 10rem;
-		padding: 0.4rem 0.8rem;
-		border: 1px solid var(--key-edge);
-		border-radius: 8px;
-		background: var(--key-up);
-		box-shadow: var(--key-up-shadow);
+		width: 12rem;
+		height: 2.4rem;
+		margin-bottom: 0.1rem;
+		padding: 0 0.5rem 0 0.9rem;
+		border: 2px solid var(--dial-glass-edge);
+		border-radius: 3px;
+		background: var(--dial-glass);
+		box-shadow: var(--dial-glass-shadow);
 		color: var(--color-ice);
 		font: inherit;
+		font-size: 0.95rem;
+		text-shadow: var(--dial-text-glow);
 		cursor: pointer;
 	}
 
 	select:hover {
-		filter: brightness(1.15);
+		color: #fff;
 	}
 
 	option {
@@ -229,13 +266,19 @@
 		}
 
 		select::picker-icon {
-			color: var(--color-amber);
-			font-size: 0.7em;
+			content: '';
+			width: 1.5rem;
+			height: 1.5rem;
+			border-radius: 50%;
+			background:
+				linear-gradient(var(--engraving), var(--engraving)) center 2px / 2px 40% no-repeat,
+				var(--spun-metal);
+			box-shadow: var(--button-up-shadow);
+			transition: rotate 0.25s;
 		}
 
-		select:open {
-			background: var(--key-down);
-			box-shadow: var(--key-down-shadow);
+		select:open::picker-icon {
+			rotate: 130deg;
 		}
 
 		select::picker(select) {
@@ -247,6 +290,7 @@
 			background: var(--color-space-900);
 			box-shadow: 0 16px 40px rgb(0 0 0 / 0.7);
 			color: var(--color-ice);
+			font-size: 0.9rem;
 			scrollbar-color: var(--color-cobalt) transparent;
 			scrollbar-width: thin;
 		}
@@ -263,60 +307,99 @@
 		}
 
 		option:checked {
-			color: var(--color-amber);
+			color: var(--color-cyan);
 		}
 
 		option::checkmark {
-			color: var(--color-amber);
+			color: var(--color-cyan);
 		}
 	}
 
 	.layout {
-		display: flex;
-		align-items: center;
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
 		margin-left: auto;
-		padding: 0.4rem 1.2rem;
-		border: 1px solid var(--key-edge);
-		border-radius: 8px;
-		background: var(--amber-key);
-		box-shadow: var(--amber-key-shadow);
-		color: var(--color-space-950);
-		font-weight: 650;
+		padding: 0.3rem 0.4rem 0.2rem;
+		color: inherit;
+		line-height: 1.25;
 		text-decoration: none;
 	}
 
-	.layout:hover {
-		filter: brightness(1.08);
+	.layout::after {
+		content: '';
+		width: 1.6rem;
+		height: 1.6rem;
+		border-radius: 50%;
+		background: var(--spun-metal);
+		box-shadow: var(--button-up-shadow);
 	}
 
-	.layout:active {
-		box-shadow: inset 0 3px 6px rgb(120 55 0 / 0.6);
+	.layout:hover::after {
+		filter: brightness(1.12);
 	}
 
-	@media (max-width: 640px) {
-		search {
-			gap: 0.4rem;
-			font-size: 0.8rem;
-		}
+	.layout:active::after {
+		box-shadow: var(--button-down-shadow);
+		scale: 0.9;
+	}
 
-		.dial {
-			flex-basis: 100%;
-		}
+	.toolbar :global(> button) {
+		margin-left: auto;
+	}
 
-		input {
-			--smallest-size-that-ios-does-not-zoom: 1rem;
-			padding: 0.45rem 0;
-			font-size: var(--smallest-size-that-ios-does-not-zoom);
+	.toolbar:has(.layout) :global(> button) {
+		margin-left: 0;
+	}
+
+	@media (max-width: 900px) {
+		.toolbar {
+			column-gap: 0.5rem;
 		}
 
 		select {
-			flex: 1;
-			width: 6rem;
-			min-width: 0;
+			width: 7rem;
 		}
 
 		.layout {
-			padding-inline: 0.8rem;
+			max-width: 4.6rem;
+			padding-inline: 0;
+			text-align: center;
+		}
+
+		.toolbar:has(.layout) :global(> button) {
+			margin-left: auto;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.toolbar {
+			gap: 0.4rem 0.3rem;
+			font-size: 0.75rem;
+		}
+
+		.dial {
+			height: 3.1rem;
+			padding: 0 0.8rem 0.7rem;
+		}
+
+		.scale {
+			position: absolute;
+			inset: auto 0 0.2rem;
+			height: 0.7rem;
+			padding: 0;
+		}
+
+		.scale span {
+			display: none;
+		}
+
+		.scale::after {
+			inset-block: -0.2rem;
+		}
+
+		select {
+			flex: 1 1 7rem;
 		}
 	}
 </style>
