@@ -13,7 +13,7 @@ type Place = {
 	opacity: number;
 	isHidden: boolean;
 	layer: string;
-	shade: string;
+	shade: number;
 };
 
 export type Arrangement = Map<string, Place>;
@@ -26,7 +26,6 @@ export function readArrangement(main: HTMLElement): Arrangement {
 		Array.from(pieces, (element) => {
 			const { left, top, width, height } = element.getBoundingClientRect();
 			const { opacity, visibility, zIndex: layer } = getComputedStyle(element);
-			const { opacity: shade } = getComputedStyle(element, '::after');
 			return [
 				element.dataset.piece!,
 				{
@@ -38,11 +37,18 @@ export function readArrangement(main: HTMLElement): Arrangement {
 					opacity: Number(opacity),
 					isHidden: visibility === 'hidden',
 					layer,
-					shade
+					shade: readShade(element)
 				}
 			];
 		})
 	);
+}
+
+function readShade(element: HTMLElement): number {
+	const overlay = getComputedStyle(element, '::after');
+	if (overlay.content !== 'none') return Number(overlay.opacity);
+	const [, brightness = '1'] = /brightness\((.+?)\)/.exec(getComputedStyle(element).filter) ?? [];
+	return 1 - Number(brightness);
 }
 
 let moves: Animation[] = [];
@@ -99,7 +105,7 @@ const DARKEST_SHADE_IN_FRONT = 0.3;
 
 const SHARED_WAIT_SO_NEIGHBORS_KEEP_THEIR_ORDER = LONGEST_WAIT / 2;
 
-const wasInFront = ({ shade }: Place) => Number(shade) < DARKEST_SHADE_IN_FRONT;
+const wasInFront = ({ shade, isHidden }: Place) => !isHidden && shade < DARKEST_SHADE_IN_FRONT;
 
 function changeLayerOnTheWay(old: Place, place: Place, timing: KeyframeAnimationOptions) {
 	const { element } = place;
