@@ -203,6 +203,59 @@ test.describe('an open record', () => {
 		await expect(page).toHaveURL('/music?crate=prog');
 	});
 
+	for (const { format, crate, name } of [
+		{ format: 'vinyl', crate: 'prog', name: 'Asia, Alpha' },
+		{ format: 'cd', crate: 'metal-hard-rock', name: 'Aerosmith, Pump' }
+	]) {
+		test(`slides a ${format} out of its resting sleeve, and back before it leaves`, async ({
+			page
+		}) => {
+			const watchUntil = (isDone: 'disc shows' | 'dialog closes') =>
+				page.evaluate(
+					(isDone) =>
+						new Promise<{ discs: number; tracks: number; offset: number; sleeveMoves: boolean }>(
+							(resolve) => {
+								const centerOf = (element: Element) => {
+									const { left, width } = element.getBoundingClientRect();
+									return left + width / 2;
+								};
+								const look = () => {
+									requestAnimationFrame(look);
+									const dialog = document.querySelector('dialog');
+									const sleeve = dialog?.querySelector('.object > .sleeve');
+									if (!dialog || !sleeve) return;
+									const discs = dialog.querySelectorAll('.object > .disc');
+									const [disc] = discs;
+									const isDiscShown = disc && getComputedStyle(disc).opacity !== '0';
+									if (isDone === 'disc shows' ? !isDiscShown : dialog.open) return;
+									resolve({
+										discs: discs.length,
+										tracks: dialog.querySelectorAll('ol li').length,
+										offset: disc ? Math.abs(centerOf(disc) - centerOf(sleeve)) : 0,
+										sleeveMoves: sleeve.getAnimations().length > 0
+									});
+								};
+								look();
+							}
+						),
+					isDone
+				);
+
+			await page.goto(`/music?crate=${crate}`);
+			const discShows = watchUntil('disc shows');
+			await page.getByRole('link', { name }).click();
+			await expect(openRecord(page)).toBeVisible();
+			await expect(openRecord(page).getByRole('region', { name: 'Tracklist' })).toHaveCount(0);
+			const start = await discShows;
+			expect(start.sleeveMoves).toBe(false);
+			expect(start.offset).toBeLessThan(8);
+			expect(start.tracks).toBeGreaterThan(0);
+			const dialogCloses = watchUntil('dialog closes');
+			await page.keyboard.press('Escape');
+			expect((await dialogCloses).discs).toBe(0);
+		});
+	}
+
 	test('returns the focus to its crate after Escape', async ({ page }) => {
 		await page.goto('/music?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
