@@ -8,6 +8,10 @@
 		}
 	},
 	"enabledPlugins": {
-		"svelte@svelte": true
+		"svelte@svelte": true,
+		"ai-standard@ai-standard": true,
+		"ai-standard-typescript@ai-standard": true,
+		"ai-standard-tailwind@ai-standard": true,
+		"ai-standard-svelte@ai-standard": true
 	}
 }

@@ -2,6 +2,12 @@
 
 Online business card: a single static resume page. SvelteKit (adapter-static, prerendered), Svelte 5, Tailwind 4, TypeScript, pnpm.
 
+## Standards
+
+The coding and process rules for this repo come from the Claude Code plugins `ai-standard`, `ai-standard-typescript`, `ai-standard-tailwind`, `ai-standard-svelte`. Your context must have a heading "<plugin> rules are loaded" for each one. If one is missing, do no work. Say which one is missing and that `~/code/ai-standard/setup/ai-standard.ts setup` reports what it needs, then stop.
+
+This file adds what only this repo needs: its commands, its domain rules, and its exceptions. It wins wherever it and the plugins disagree.
+
 ## How to work
 
 Use `pstack:poteto-mode` for every task. When pstack and `mattpocock-skills` both offer a skill for the task, such as TDD, prototyping, debugging, or code review, use the pstack one.
