@@ -8,23 +8,37 @@
 		album,
 		sizes,
 		loadsFirst = false,
+		isCloseUp = false,
 		children
-	}: { album: Album; sizes: string; loadsFirst?: boolean; children?: Snippet } = $props();
+	}: {
+		album: Album;
+		sizes: string;
+		loadsFirst?: boolean;
+		isCloseUp?: boolean;
+		children?: Snippet;
+	} = $props();
+
+	const WIDTHS = [96, 250, 500];
+	const CLOSE_UP_WIDTHS = [...WIDTHS, 1200];
 
 	const isVinyl = $derived(album.copies.some((copy) => copy.format === 'vinyl'));
-	const cover = $derived(`/music/covers/${album.id}`);
-	const smallCoverWhileLargerOneLoads = $derived(
-		sizes === SMALLEST_COVER_IS_ENOUGH ? undefined : `url(${asset(`${cover}-96.webp`)})`
+	const coverOf = (width: number) => asset(`/music/covers/${album.id}-${width}.webp`);
+	const srcset = $derived(
+		(isCloseUp ? CLOSE_UP_WIDTHS : WIDTHS).map((width) => `${coverOf(width)} ${width}w`).join(', ')
 	);
+
+	const toLayers = (widths: number[]) => widths.map((width) => `url(${coverOf(width)})`).join(', ');
+	const smallerCoversWhileCoverLoads = $derived.by(() => {
+		if (isCloseUp) return toLayers(WIDTHS.toReversed());
+		return sizes === SMALLEST_COVER_IS_ENOUGH ? undefined : toLayers([96]);
+	});
 </script>
 
 <div class="sleeve" data-case={isVinyl ? 'cardboard' : 'jewel'}>
 	{#if hasCover(album)}
 		<img
-			src={asset(`${cover}-250.webp`)}
-			srcset="{asset(`${cover}-96.webp`)} 96w, {asset(`${cover}-250.webp`)} 250w, {asset(
-				`${cover}-500.webp`
-			)} 500w"
+			src={coverOf(250)}
+			{srcset}
 			{sizes}
 			alt=""
 			width="250"
@@ -33,7 +47,7 @@
 			fetchpriority={loadsFirst ? 'high' : 'auto'}
 			decoding="async"
 			draggable="false"
-			style:background-image={smallCoverWhileLargerOneLoads}
+			style:background-image={smallerCoversWhileCoverLoads}
 		/>
 	{:else}
 		<p>

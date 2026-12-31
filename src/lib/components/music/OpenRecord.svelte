@@ -135,7 +135,7 @@
 				duration: moveTime(SLEEVE_FLIGHT_TIME)
 			}}
 		>
-			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" loadsFirst />
+			<Sleeve {album} sizes="(max-width: 760px) 58vw, 30vw" loadsFirst isCloseUp />
 		</div>
 	</div>
 
