@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { asset } from '$app/paths';
 	import { hasCover, SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
 	import type { Album } from '$lib/music/collection';
+	import { toCloseUpSrcset, toCoverSrcset, toCoverUrl, COVER_WIDTHS } from '$lib/music/covers';
 
 	let {
 		album,
@@ -18,18 +18,13 @@
 		children?: Snippet;
 	} = $props();
 
-	const WIDTHS = [96, 250, 500];
-	const CLOSE_UP_WIDTHS = [...WIDTHS, 1200];
-
 	const isVinyl = $derived(album.copies.some((copy) => copy.format === 'vinyl'));
-	const coverOf = (width: number) => asset(`/music/covers/${album.id}-${width}.webp`);
-	const srcset = $derived(
-		(isCloseUp ? CLOSE_UP_WIDTHS : WIDTHS).map((width) => `${coverOf(width)} ${width}w`).join(', ')
-	);
+	const srcset = $derived(isCloseUp ? toCloseUpSrcset(album) : toCoverSrcset(album));
 
-	const toLayers = (widths: number[]) => widths.map((width) => `url(${coverOf(width)})`).join(', ');
+	const toLayers = (widths: number[]) =>
+		widths.map((width) => `url(${toCoverUrl(album, width)})`).join(', ');
 	const smallerCoversWhileCoverLoads = $derived.by(() => {
-		if (isCloseUp) return toLayers(WIDTHS.toReversed());
+		if (isCloseUp) return toLayers(COVER_WIDTHS.toReversed());
 		return sizes === SMALLEST_COVER_IS_ENOUGH ? undefined : toLayers([96]);
 	});
 </script>
@@ -37,7 +32,7 @@
 <div class="sleeve" data-case={isVinyl ? 'cardboard' : 'jewel'}>
 	{#if hasCover(album)}
 		<img
-			src={coverOf(250)}
+			src={toCoverUrl(album, 250)}
 			{srcset}
 			{sizes}
 			alt=""

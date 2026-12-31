@@ -2,6 +2,7 @@
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
+	import { loadCloseUpCoverOnPressOrRestingFocus } from '$lib/music/covers';
 	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
 	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
@@ -18,6 +19,7 @@
 				<a
 					href={resolve(toPath({ ...address, albumId: album.id }))}
 					aria-label="{album.artist}, {album.title}"
+					{@attach loadCloseUpCoverOnPressOrRestingFocus(album)}
 				>
 					<div class="sleeve" data-piece="album {album.id}">
 						{#if address.albumId !== album.id}
