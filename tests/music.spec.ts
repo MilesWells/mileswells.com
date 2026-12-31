@@ -254,6 +254,18 @@ test('loads the front record of the next crate before the records deep in this o
 test.describe('on a high-density screen', () => {
 	test.use({ deviceScaleFactor: 3 });
 
+	test('loads the largest cover only for the open record', async ({ page }) => {
+		const requested: string[] = [];
+		page.on('request', (request) => requested.push(request.url()));
+		const findLargest = () => requested.filter((url) => url.endsWith('-1200.webp'));
+		await openPageAndWaitForItsScript(page, '/music?crate=prog');
+		expect(findLargest()).toEqual([]);
+		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
+		const cover = openRecord(page).locator('img');
+		await expect(cover).toHaveJSProperty('complete', true);
+		expect(findLargest()).toEqual([expect.stringContaining('asia-alpha-1200.webp')]);
+	});
+
 	test('loads the smallest cover for a record deep in a crate', async ({ page }) => {
 		await page.goto('/music');
 		const deepCover = crateLinks(page).first().locator('img').nth(10);

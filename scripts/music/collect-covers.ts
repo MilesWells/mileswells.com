@@ -9,7 +9,8 @@ import { findByDiscogsUrl, findByArtistAndTitle, type Entity } from './musicbrai
 
 const COVER_DIR = 'static/music/covers';
 const GIT_IGNORED_PHOTO_DIR = 'cover-photos';
-const WIDTHS = [96, 250, 500];
+const LARGEST_WIDTH = 1200;
+const WIDTHS = [96, 250, 500, LARGEST_WIDTH];
 const MIN_GAP_MS = 300;
 
 const exists = (file: string) =>
@@ -22,24 +23,25 @@ const run = promisify(execFile);
 
 const coverFile = (albumId: string, width: number) => join(COVER_DIR, `${albumId}-${width}.webp`);
 
-async function writeCovers(albumId: string, source: string): Promise<void> {
-	for (const width of WIDTHS) {
+async function writeCovers(albumId: string, source: string, widths: number[]): Promise<void> {
+	for (const width of widths) {
 		const cover = coverFile(albumId, width);
-		const square = `crop='min(iw,ih)':'min(iw,ih)',scale=${width}:${width}:flags=lanczos`;
+		const side = width === LARGEST_WIDTH ? `'min(iw,${width})'` : width;
+		const square = `crop='min(iw,ih)':'min(iw,ih)',scale=${side}:${side}:flags=lanczos`;
 		await run('ffmpeg', ['-v', 'error', '-y', '-i', source, '-vf', square, '-q:v', '78', cover]);
 	}
 }
 
-async function hasCovers(albumId: string): Promise<boolean> {
-	const found = await Promise.all(WIDTHS.map((width) => exists(coverFile(albumId, width))));
-	return found.every(Boolean);
+async function findMissingWidths(albumId: string): Promise<number[]> {
+	const isFound = await Promise.all(WIDTHS.map((width) => exists(coverFile(albumId, width))));
+	return WIDTHS.filter((_, i) => !isFound[i]);
 }
 
 async function downloadFirstFrontCover(entities: Entity[]): Promise<string | null> {
 	for (const entity of entities) {
-		const cachePath = `covers/${entity}.jpg`;
+		const cachePath = `covers-${LARGEST_WIDTH}/${entity}.jpg`;
 		const cover = await cachedFetch(cachePath, {
-			url: () => `https://coverartarchive.org/${entity}/front-500`,
+			url: () => `https://coverartarchive.org/${entity}/front-${LARGEST_WIDTH}`,
 			minGapMs: MIN_GAP_MS,
 			savesNotFound: true
 		});
@@ -63,8 +65,8 @@ let uncovered: Album[] = [];
 
 for (const album of albums) {
 	const photo = join(GIT_IGNORED_PHOTO_DIR, `${album.id}.jpg`);
-	if (await exists(photo)) await writeCovers(album.id, photo);
-	else if (!(await hasCovers(album.id))) uncovered.push(album);
+	if (await exists(photo)) await writeCovers(album.id, photo, WIDTHS);
+	else if ((await findMissingWidths(album.id)).length > 0) uncovered.push(album);
 }
 
 type FindEntities = (album: Album) => Entity[];
@@ -89,7 +91,7 @@ for (const search of [searchByMaster, searchByRelease, searchByArtistAndTitle]) 
 	const stillUncovered: Album[] = [];
 	for (const album of uncovered) {
 		const source = await downloadFirstFrontCover(findEntities(album));
-		if (source) await writeCovers(album.id, source);
+		if (source) await writeCovers(album.id, source, await findMissingWidths(album.id));
 		else stillUncovered.push(album);
 	}
 	uncovered = stillUncovered;
