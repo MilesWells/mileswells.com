@@ -1,0 +1,59 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+export const CACHE_DIR_OUTSIDE_REPO =
+	process.env.MUSIC_CACHE_DIR ?? join(homedir(), '.cache', 'mileswells-music');
+
+const USER_AGENT = 'sweet-tunes-record-collection/1.0';
+const MAX_ATTEMPTS = 5;
+
+export let requestCount = 0;
+
+type OnlyWhenNotSaved<Value> = () => Value;
+
+type Request = {
+	url: OnlyWhenNotSaved<string>;
+	minGapMs: number;
+	headers?: OnlyWhenNotSaved<Record<string, string>>;
+};
+
+let lastRequestAt = 0;
+
+async function sendRequest({ url, minGapMs, headers }: Request): Promise<Buffer | null> {
+	for (let attempt = 1; ; attempt++) {
+		await sleep(Math.max(0, lastRequestAt + minGapMs * attempt - Date.now()));
+		requestCount++;
+		const response = await fetch(url(), {
+			headers: { 'User-Agent': USER_AGENT, ...headers?.() }
+		});
+		lastRequestAt = Date.now();
+		if (response.ok) return Buffer.from(await response.arrayBuffer());
+		if (response.status === 404) return null;
+		const isBusy = response.status === 429 || response.status >= 500;
+		if (!isBusy || attempt === MAX_ATTEMPTS) {
+			throw new Error(`${new URL(url()).host} answered ${response.status}`);
+		}
+		const retryAfterSeconds = Number(response.headers.get('Retry-After')) || 5 * attempt;
+		await sleep(retryAfterSeconds * 1000);
+	}
+}
+
+async function writeInOneStep(file: string, contents: Buffer): Promise<void> {
+	await mkdir(dirname(file), { recursive: true });
+	await writeFile(`${file}.part`, contents);
+	await rename(`${file}.part`, file);
+}
+
+export async function cachedFetch(cachePath: string, request: Request): Promise<Buffer | null> {
+	const file = join(CACHE_DIR_OUTSIDE_REPO, cachePath);
+	try {
+		return await readFile(file);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+	}
+	const reply = await sendRequest(request);
+	if (reply) await writeInOneStep(file, reply);
+	return reply;
+}
