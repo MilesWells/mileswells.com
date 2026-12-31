@@ -38,13 +38,10 @@
 	let isHydrated = $state(false);
 	onMount(() => (isHydrated = true));
 
-	const ARRIVAL_TIME = 3000;
 	let isArrival = $state(true);
-	function endArrivalSoTheMotionSwitchCannotReplayIt() {
-		const timer = setTimeout(() => (isArrival = false), ARRIVAL_TIME);
-		return () => clearTimeout(timer);
-	}
-	onMount(endArrivalSoTheMotionSwitchCannotReplayIt);
+	$effect(function endArrivalSoTheMotionSwitchCannotPlayIt() {
+		if (motion.isReduced) isArrival = false;
+	});
 	beforeNavigate(() => {
 		isArrival = false;
 	});
