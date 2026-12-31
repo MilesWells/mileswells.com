@@ -2,6 +2,7 @@
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
+	import { LAYERS_BETWEEN_NEIGHBORS } from '$lib/music/arrangement';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
 	import { moveTime } from '$lib/music/motion.svelte';
@@ -39,7 +40,7 @@
 							class="cover"
 							data-piece="album {album.id}"
 							style:--how-far-back={toHowFarBack(depth).toFixed(4)}
-							style:z-index={-depth}
+							style:z-index={-depth * LAYERS_BETWEEN_NEIGHBORS}
 							style:visibility={isFullyCovered(album, depth) ? 'hidden' : undefined}
 						>
 							<Sleeve
