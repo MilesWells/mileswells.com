@@ -340,47 +340,60 @@ test('starts the way back to the shelf with the front record as bright as in the
 	expect(await shadeAtStart).toBeLessThan(0.05);
 });
 
-test('keeps the records of a crate in order all the way back to the shelf', async ({ page }) => {
-	await openPageAndWaitForItsScript(page, '/music?crate=prog');
-	const crateOrder = await page
-		.locator('main [data-piece^="album "]')
-		.evaluateAll((records: HTMLElement[]) => records.map((record) => record.dataset.piece!));
-	const stacksOnTheWay = page.evaluate(
-		(crateOrder) =>
-			new Promise<string[][]>((resolve) => {
-				const oldRecord = document.querySelector('main [data-piece^="album "]');
-				const readStack = () => {
-					const front = document.querySelector(`[data-piece="${crateOrder[0]}"]`)!;
-					const { left, width, top, height } = front.getBoundingClientRect();
-					const pieces = document
-						.elementsFromPoint(left + width / 2, top + height / 8)
-						.map((element) => element.closest<HTMLElement>('[data-piece]')?.dataset.piece ?? '');
-					return [...new Set(pieces)].filter((piece) => crateOrder.includes(piece));
-				};
-				requestAnimationFrame(function look() {
-					const record = document.querySelector('main [data-piece^="album "]:not([inert] *)');
-					if (!record || record === oldRecord) return requestAnimationFrame(look);
-					const moves = document
-						.getAnimations()
-						.filter(({ effect }) => effect!.getComputedTiming().iterations !== Infinity);
-					for (const move of moves) move.pause();
-					const stacks = [];
-					for (let time = 0; time < 950; time += 10) {
-						for (const move of moves) move.currentTime = time;
-						stacks.push(readStack());
-					}
-					resolve(stacks);
-				});
-			}),
-		crateOrder
-	);
-	await page.getByRole('link', { name: 'All crates' }).click();
-	const stacks = await stacksOnTheWay;
-	expect(Math.max(...stacks.map((stack) => stack.length))).toBeGreaterThan(3);
-	expect(stacks).toEqual(
-		stacks.map((stack) => crateOrder.filter((piece) => stack.includes(piece)))
-	);
-});
+for (const { change, url, linkName } of [
+	{ change: 'a crate goes back to the shelf', url: '/music?crate=prog', linkName: 'All crates' },
+	{ change: 'the grouping changes', url: '/music', linkName: 'Decade' }
+]) {
+	test(`lets two sleeves trade places once at most while ${change}`, async ({ page }) => {
+		await openPageAndWaitForItsScript(page, url);
+		const stacksOnTheWay = page.evaluate(
+			() =>
+				new Promise<string[][]>((resolve) => {
+					const oldSleeve = document.querySelector('main [data-piece^="album "]');
+					const { top } = document.querySelector('main')!.getBoundingClientRect();
+					const points: [number, number][] = [];
+					for (let x = 20; x < innerWidth; x += 80)
+						for (let y = top + 20; y < innerHeight; y += 80) points.push([x, y]);
+					const readStack = ([x, y]: [number, number]) => {
+						const pieces = document
+							.elementsFromPoint(x, y)
+							.map((element) => element.closest<HTMLElement>('[data-piece^="album "]'))
+							.map((sleeve) => sleeve?.dataset.piece ?? '');
+						return [...new Set(pieces)].filter(Boolean);
+					};
+					requestAnimationFrame(function look() {
+						const sleeve = document.querySelector('main [data-piece^="album "]:not([inert] *)');
+						if (!sleeve || sleeve === oldSleeve) return requestAnimationFrame(look);
+						const moves = document
+							.getAnimations()
+							.filter(({ effect }) => effect!.getComputedTiming().iterations !== Infinity);
+						for (const move of moves) move.pause();
+						const stacks = [];
+						for (let time = 0; time < 950; time += 10) {
+							for (const move of moves) move.currentTime = time;
+							stacks.push(...points.map(readStack));
+						}
+						resolve(stacks);
+					});
+				})
+		);
+		await page.getByRole('link', { name: linkName }).click();
+		const tradesByPair = new Map<string, { isInNameOrder: boolean; trades: number }>();
+		for (const stack of await stacksOnTheWay) {
+			stack.forEach((upper, depth) => {
+				for (const lower of stack.slice(depth + 1)) {
+					const isInNameOrder = upper < lower;
+					const pair = isInNameOrder ? `${upper}, ${lower}` : `${lower}, ${upper}`;
+					const before = tradesByPair.get(pair) ?? { isInNameOrder, trades: 0 };
+					const trades = before.trades + Number(before.isInNameOrder !== isInNameOrder);
+					tradesByPair.set(pair, { isInNameOrder, trades });
+				}
+			});
+		}
+		expect(tradesByPair.size).toBeGreaterThan(20);
+		expect([...tradesByPair].filter(([, { trades }]) => trades > 1)).toEqual([]);
+	});
+}
 
 test('draws the spine of a CD as wide for its size on the shelf as in its crate', async ({
 	page

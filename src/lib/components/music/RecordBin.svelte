@@ -4,6 +4,7 @@
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
+	import { LAYERS_BETWEEN_NEIGHBORS } from '$lib/music/arrangement';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
 	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
@@ -199,7 +200,7 @@
 				style:opacity
 				style:filter={opacity === 0 ? undefined : `brightness(${brightness})`}
 				style:--sleeve-shadow={opacity === 0 ? '0 0 transparent' : undefined}
-				style:z-index={albums.length - index}
+				style:z-index={(albums.length - index) * LAYERS_BETWEEN_NEIGHBORS}
 				style:visibility={opacity === 0 ? 'hidden' : 'visible'}
 				style:pointer-events={opacity < 0.3 ? 'none' : 'auto'}
 				tabindex={index === front ? 0 : -1}

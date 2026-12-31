@@ -1,5 +1,7 @@
 import { motion } from './motion.svelte.ts';
 
+export const LAYERS_BETWEEN_NEIGHBORS = 100;
+
 const MOVE_TIME = 700;
 const LONGEST_WAIT = 250;
 const FADE_TIME = 300;
