@@ -318,6 +318,28 @@ test('asks at once for covers as large on the way back to the shelf as in the op
 	expect(lazyAlbums.filter((piece) => piece in sizesInCrate)).toEqual([]);
 });
 
+test('starts the way back to the shelf with the front record as bright as in the crate', async ({
+	page
+}) => {
+	await openPageAndWaitForItsScript(page, '/music?crate=prog');
+	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
+	await expect(frontRecord(page)).toHaveText('2112');
+	await expect(page.locator('.record[tabindex="0"]')).toHaveCSS('filter', 'brightness(1)');
+	const shadeAtStart = page.evaluate(
+		() =>
+			new Promise<number>((resolve) => {
+				requestAnimationFrame(function look() {
+					const sleeve = document.querySelector('.cover[data-piece="album rush-2112"]');
+					if (!sleeve) return requestAnimationFrame(look);
+					for (const move of document.getAnimations()) move.currentTime = 0;
+					resolve(Number(getComputedStyle(sleeve, '::after').opacity));
+				});
+			})
+	);
+	await page.getByRole('link', { name: 'All crates' }).click();
+	expect(await shadeAtStart).toBeLessThan(0.05);
+});
+
 test('keeps the records of a crate in order all the way back to the shelf', async ({ page }) => {
 	await openPageAndWaitForItsScript(page, '/music?crate=prog');
 	const crateOrder = await page
