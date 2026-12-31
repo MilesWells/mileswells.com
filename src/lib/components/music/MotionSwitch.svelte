@@ -23,6 +23,7 @@
 		display: inline-flex;
 		gap: 0.5rem;
 		align-items: center;
+		justify-self: end;
 		padding: 0.4rem 0;
 		border: 0;
 		background: none;
@@ -43,25 +44,31 @@
 
 	span {
 		display: block;
-		width: 2.4rem;
+		width: 2.8rem;
 		padding: 2px;
-		border: 1px solid var(--color-azure);
-		border-radius: 99px;
-		background: var(--color-space-950);
+		border: 1px solid var(--key-edge);
+		border-radius: 6px;
+		background: var(--well);
+		box-shadow: var(--well-shadow);
 	}
 
 	span::before {
 		content: '';
 		display: block;
-		width: 1rem;
-		height: 1rem;
-		border-radius: 50%;
-		background: var(--color-azure);
+		width: 1.3rem;
+		height: 1.1rem;
+		border-radius: 4px;
+		background:
+			linear-gradient(var(--lamp-off), var(--lamp-off)) center / 3px 60% no-repeat,
+			var(--key-up);
+		box-shadow: var(--key-up-shadow);
 		transition: translate 0.2s;
 	}
 
 	button[aria-checked='true'] span::before {
-		background: var(--color-amber);
-		translate: calc(2.4rem - 1rem - 6px) 0;
+		background:
+			linear-gradient(var(--color-amber), var(--color-amber)) center / 3px 60% no-repeat,
+			var(--key-up);
+		translate: calc(2.8rem - 1.3rem - 6px) 0;
 	}
 </style>

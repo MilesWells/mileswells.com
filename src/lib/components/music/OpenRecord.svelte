@@ -205,11 +205,20 @@
 		right: 1.5rem;
 		z-index: 3;
 		padding: 0.6rem 1.1rem;
-		border: 0;
-		border-radius: 99px;
-		background: var(--color-amber);
+		border: 1px solid var(--key-edge);
+		border-radius: 8px;
+		background: var(--amber-key);
+		box-shadow: var(--amber-key-shadow);
 		color: var(--color-space-950);
 		font-weight: 650;
+	}
+
+	.close:hover {
+		filter: brightness(1.08);
+	}
+
+	.close:active {
+		box-shadow: inset 0 3px 6px rgb(120 55 0 / 0.6);
 	}
 
 	.object {
@@ -270,17 +279,39 @@
 	}
 
 	.copies button {
+		position: relative;
 		width: 100%;
-		padding: 0.55rem 0.8rem;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 30%, transparent);
+		padding: 0.55rem 0.8rem 0.55rem 1.6rem;
+		border: 1px solid var(--key-edge);
 		border-radius: 8px;
-		background: color-mix(in srgb, var(--color-cobalt) 12%, transparent);
+		background: var(--key-up);
+		box-shadow: var(--key-up-shadow);
 		font-size: 0.92rem;
 		text-align: left;
 	}
 
+	.copies button::before {
+		content: '';
+		position: absolute;
+		inset: 0.7rem auto 0.7rem 0.7rem;
+		width: 3px;
+		border-radius: 2px;
+		background: var(--lamp-off);
+	}
+
+	.copies button:hover {
+		filter: brightness(1.1);
+	}
+
+	.copies button:active,
 	.copies button[aria-pressed='true'] {
-		border-color: var(--color-amber);
+		background: var(--key-down);
+		box-shadow: var(--key-down-shadow);
+	}
+
+	.copies button[aria-pressed='true']::before {
+		background: var(--color-amber);
+		box-shadow: var(--lamp-glow);
 	}
 
 	.copies small {

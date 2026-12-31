@@ -2,6 +2,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { GROUPINGS, toPath, type Address, type Crate, type Grouping } from '$lib/music/browse';
+	import SearchIcon from '../icons/SearchIcon.svelte';
 	import Choice from './Choice.svelte';
 
 	let {
@@ -23,6 +24,8 @@
 	] as const;
 
 	const linkTo = (changes: Partial<Address>) => resolve(toPath({ ...address, ...changes }));
+
+	const listedCrateId = $derived(crates.find((crate) => crate.id === address.crateId)?.id);
 
 	const showSearchUnlessTyping = (input: HTMLInputElement) => {
 		if (document.activeElement !== input) input.value = address.search;
@@ -47,14 +50,18 @@
 </script>
 
 <search>
-	<input
-		type="search"
-		placeholder="Search artist, album, style"
-		aria-label="Search the collection"
-		bind:this={searchField}
-		{@attach showSearchUnlessTyping}
-		oninput={(event) => searchFor(event.currentTarget.value)}
-	/>
+	<label class="dial">
+		<SearchIcon />
+
+		<input
+			type="search"
+			placeholder="Search artist, album, style"
+			aria-label="Search the collection"
+			bind:this={searchField}
+			{@attach showSearchUnlessTyping}
+			oninput={(event) => searchFor(event.currentTarget.value)}
+		/>
+	</label>
 
 	<Choice
 		label="Group by"
@@ -67,7 +74,7 @@
 
 	<select
 		aria-label="Crate"
-		value={address.crateId ?? ''}
+		value={listedCrateId ?? ''}
 		onchange={(event) =>
 			goto(linkTo({ crateId: event.currentTarget.value || null, search: '' }), {
 				keepFocus: true
@@ -112,35 +119,76 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.6rem;
-		align-items: center;
+		align-items: stretch;
+		width: 100%;
 		font-size: 0.9rem;
 	}
 
-	input,
-	select {
-		padding: 0.55rem 1rem;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 45%, transparent);
-		border-radius: 99px;
-		background: var(--color-space-950);
-		color: var(--color-ice);
-		font: inherit;
+	.dial {
+		position: relative;
+		display: flex;
+		flex: 0 1 20rem;
+		gap: 0.6rem;
+		align-items: center;
+		padding: 0 0.6rem 0.4rem 0.9rem;
+		overflow: hidden;
+		border: 1px solid var(--key-edge);
+		border-radius: 8px;
+		background: var(--well);
+		box-shadow: var(--well-shadow);
+		color: var(--color-amber);
+		cursor: text;
+	}
+
+	.dial::before,
+	.dial::after {
+		content: '';
+		position: absolute;
+		bottom: 0;
+	}
+
+	.dial::before {
+		inset-inline: 0.9rem;
+		height: 6px;
+		background:
+			repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 2.5rem),
+			repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 0.5rem) bottom / 100% 3px
+				no-repeat;
+		opacity: 0.45;
+		transition: opacity 0.3s;
+	}
+
+	.dial::after {
+		left: 0.9rem;
+		width: 2px;
+		height: 9px;
+		background: var(--color-cyan);
+		box-shadow: 0 0 6px var(--color-cyan);
+		transition: left 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
+	}
+
+	.dial:focus-within {
+		outline: 2px solid var(--color-cyan);
+		outline-offset: 2px;
+	}
+
+	.dial:focus-within::before {
+		opacity: 0.9;
+	}
+
+	.dial:focus-within::after {
+		left: calc(100% - 0.9rem - 2px);
 	}
 
 	input {
-		width: 14rem;
-	}
-
-	select {
-		width: 9rem;
-	}
-
-	.layout {
-		padding: 0.6rem 1.1rem;
-		border-radius: 99px;
-		background: var(--color-amber);
-		color: var(--color-space-950);
-		font-weight: 650;
-		text-decoration: none;
+		flex: 1;
+		min-width: 0;
+		padding: 0.6rem 0;
+		border: 0;
+		outline: none;
+		background: none;
+		color: var(--color-ice);
+		font: inherit;
 	}
 
 	input::placeholder {
@@ -148,16 +196,116 @@
 		opacity: 0.75;
 	}
 
+	select {
+		width: 10rem;
+		padding: 0.4rem 0.8rem;
+		border: 1px solid var(--key-edge);
+		border-radius: 8px;
+		background: var(--key-up);
+		box-shadow: var(--key-up-shadow);
+		color: var(--color-ice);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	select:hover {
+		filter: brightness(1.15);
+	}
+
+	option {
+		background: var(--color-space-900);
+	}
+
+	@supports (appearance: base-select) {
+		select,
+		select::picker(select) {
+			appearance: base-select;
+		}
+
+		select {
+			align-items: center;
+			overflow: hidden;
+			white-space: nowrap;
+		}
+
+		select::picker-icon {
+			color: var(--color-amber);
+			font-size: 0.7em;
+		}
+
+		select:open {
+			background: var(--key-down);
+			box-shadow: var(--key-down-shadow);
+		}
+
+		select::picker(select) {
+			max-height: 60dvh;
+			margin-top: 6px;
+			padding: 4px;
+			border: 1px solid color-mix(in srgb, var(--color-azure) 45%, transparent);
+			border-radius: 8px;
+			background: var(--color-space-900);
+			box-shadow: 0 16px 40px rgb(0 0 0 / 0.7);
+			color: var(--color-ice);
+			scrollbar-color: var(--color-cobalt) transparent;
+			scrollbar-width: thin;
+		}
+
+		option {
+			padding: 0.45rem 0.7rem;
+			border-radius: 5px;
+			background: none;
+		}
+
+		option:hover,
+		option:focus-visible {
+			background: color-mix(in srgb, var(--color-cobalt) 45%, transparent);
+		}
+
+		option:checked {
+			color: var(--color-amber);
+		}
+
+		option::checkmark {
+			color: var(--color-amber);
+		}
+	}
+
+	.layout {
+		display: flex;
+		align-items: center;
+		margin-left: auto;
+		padding: 0.4rem 1.2rem;
+		border: 1px solid var(--key-edge);
+		border-radius: 8px;
+		background: var(--amber-key);
+		box-shadow: var(--amber-key-shadow);
+		color: var(--color-space-950);
+		font-weight: 650;
+		text-decoration: none;
+	}
+
+	.layout:hover {
+		filter: brightness(1.08);
+	}
+
+	.layout:active {
+		box-shadow: inset 0 3px 6px rgb(120 55 0 / 0.6);
+	}
+
 	@media (max-width: 640px) {
 		search {
-			width: 100%;
 			gap: 0.4rem;
 			font-size: 0.8rem;
 		}
 
+		.dial {
+			flex-basis: 100%;
+		}
+
 		input {
-			width: 100%;
 			--smallest-size-that-ios-does-not-zoom: 1rem;
+			padding: 0.45rem 0;
 			font-size: var(--smallest-size-that-ios-does-not-zoom);
 		}
 
@@ -165,6 +313,10 @@
 			flex: 1;
 			width: 6rem;
 			min-width: 0;
+		}
+
+		.layout {
+			padding-inline: 0.8rem;
 		}
 	}
 </style>

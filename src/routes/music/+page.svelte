@@ -148,6 +148,21 @@
 	:global(:root:has(.sweet-tunes)) {
 		--font-note: 'Caveat Variable', cursive;
 		--crate-board: linear-gradient(#1b2c63, #0c1738);
+		--key-edge: #02040c;
+		--key-up: linear-gradient(#2c4188, #16244f);
+		--key-up-shadow:
+			inset 0 1px 0 rgb(207 232 255 / 0.32), inset 0 -2px 0 rgb(4 8 22 / 0.45),
+			0 2px 4px rgb(0 0 0 / 0.5);
+		--key-down: linear-gradient(#070d22, #101b40);
+		--key-down-shadow: inset 0 3px 7px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(207 232 255 / 0.12);
+		--amber-key: linear-gradient(#ffd0a0, var(--color-amber) 45%, #e88f3f);
+		--amber-key-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -2px 0 rgb(120 55 0 / 0.35),
+			0 2px 4px rgb(0 0 0 / 0.5);
+		--well: #050a1c;
+		--well-shadow: inset 0 2px 6px rgb(0 0 0 / 0.9), 0 1px 0 rgb(207 232 255 / 0.16);
+		--lamp-off: #3a2a22;
+		--lamp-glow: 0 0 8px color-mix(in srgb, var(--color-amber) 80%, transparent);
 	}
 
 	:global(body:has(.sweet-tunes) .stars) {
@@ -160,7 +175,9 @@
 		height: 100dvh;
 	}
 
-	.sweet-tunes[data-motion='reduced'] :global(*) {
+	.sweet-tunes[data-motion='reduced'] :global(*),
+	.sweet-tunes[data-motion='reduced'] :global(*::before),
+	.sweet-tunes[data-motion='reduced'] :global(*::after) {
 		transition: none;
 	}
 
@@ -170,15 +187,38 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.8rem;
-		padding: 1.25rem 1.5rem;
+		padding: 0.9rem 1.5rem 1rem;
+		border-bottom: 1px solid var(--key-edge);
+		background:
+			repeating-linear-gradient(90deg, rgb(207 232 255 / 0.025) 0 1px, transparent 1px 3px),
+			linear-gradient(#1a2857, #0d1737 70%, #0a1230);
+		box-shadow:
+			inset 0 1px 0 rgb(207 232 255 / 0.25),
+			inset 0 -1px 0 rgb(207 232 255 / 0.14),
+			0 10px 28px rgb(0 0 0 / 0.5);
 	}
 
 	.title {
 		display: grid;
 		grid-template-columns: auto 1fr auto;
 		gap: 0 1.2rem;
-		align-items: baseline;
+		align-items: center;
 		width: 100%;
+	}
+
+	.title::after {
+		content: '';
+		grid-area: 2 / 2;
+		height: 1.25rem;
+		background: linear-gradient(
+			var(--color-amber) 0 20%,
+			transparent 0 27%,
+			#d9743a 0 47%,
+			transparent 0 54%,
+			var(--color-azure) 0 74%,
+			transparent 0 81%,
+			var(--color-cobalt) 0
+		);
 	}
 
 	h1 {
@@ -186,12 +226,22 @@
 		background: linear-gradient(90deg, #fff, var(--color-ice), var(--color-amber));
 		background-clip: text;
 		color: transparent;
+		filter: drop-shadow(0 2px 0 var(--color-cobalt)) drop-shadow(0 3px 2px rgb(0 0 0 / 0.6));
 		font: 700 2.2rem/1.2 var(--font-display);
 	}
 
-	p {
-		margin: 0.2rem 0 0;
-		font-size: 0.9rem;
+	.title p {
+		grid-area: 2 / 3;
+		margin: 0;
+		padding: 0.35rem 0.8rem;
+		border: 1px solid var(--key-edge);
+		border-radius: 5px;
+		background: var(--well);
+		box-shadow: var(--well-shadow);
+		color: var(--color-amber);
+		font-size: 0.85rem;
+		font-variant-numeric: tabular-nums;
+		text-shadow: 0 0 10px color-mix(in srgb, var(--color-amber) 55%, transparent);
 	}
 
 	a {
@@ -215,6 +265,7 @@
 	}
 
 	.empty {
+		margin: 0;
 		padding: 4rem 1.5rem;
 		font-size: 1.1rem;
 		text-align: center;
@@ -238,9 +289,13 @@
 			padding: 0.8rem 1rem;
 		}
 
+		.title {
+			column-gap: 0.7rem;
+		}
+
 		.title p {
-			grid-column: 2 / 4;
-			text-align: right;
+			padding-inline: 0.55rem;
+			font-size: 0.75rem;
 		}
 
 		h1 {

@@ -138,6 +138,14 @@ test('finds a record from the first page and returns to the crates', async ({ pa
 	await expect(crateLinks(page).first()).toBeVisible();
 });
 
+test('names no crate while a search finds nothing in the open one', async ({ page }) => {
+	await page.goto('/music?crate=prog');
+	const crateMenu = page.getByRole('combobox', { name: 'Crate' });
+	await expect(crateMenu).toHaveValue('prog');
+	await page.getByRole('searchbox').fill('beatles sgt pepper');
+	await expect(crateMenu.locator('option:checked')).toHaveText('All crates');
+});
+
 test('opens the same place from its link, and Back leaves it', async ({ page }) => {
 	await page.goto('/music');
 	await page.getByRole('link', { name: 'Decade' }).click();
