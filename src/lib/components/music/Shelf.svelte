@@ -1,28 +1,22 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
-	import { hasCover } from '$lib/music/albums';
+	import { SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
-	import { receiveSleeve, sendSleeve } from '$lib/music/flight';
-	import { moveTime } from '$lib/music/motion.svelte';
 	import type { Album } from '$lib/music/collection';
-	import NoteTag from './NoteTag.svelte';
+	import { moveTime } from '$lib/music/motion.svelte';
+	import NoteTab from './NoteTab.svelte';
 	import Sleeve from './Sleeve.svelte';
 
 	let { crates, address, isArrival }: { crates: Crate[]; address: Address; isArrival: boolean } =
 		$props();
 
-	const COVERS_PER_CRATE = 4;
+	const RECORDS_IN_CLEAR_VIEW = 4;
+	const PACKING = 3.5;
 
-	function pickCoversAcrossTheCrate(albums: Album[]): Album[] {
-		const albumsWithCover = albums.filter(hasCover);
-		const choices = albumsWithCover.length > 0 ? albumsWithCover : albums;
-		const count = Math.min(COVERS_PER_CRATE, choices.length);
-		return Array.from(
-			{ length: count },
-			(_, i) => choices[Math.floor((i * choices.length) / count)]
-		);
-	}
+	const toHowFarBack = (depth: number) => 1 - Math.exp(-depth / PACKING);
+
+	const hasNote = ({ copies }: Album) => copies.some((copy) => copy.note);
 </script>
 
 <ul
@@ -34,21 +28,29 @@
 	{#each crates as crate, i (crate.id)}
 		<li style:--i={i}>
 			<a data-crate={crate.id} href={resolve(toPath({ ...address, crateId: crate.id }))}>
-				<span class="covers">
-					{#each pickCoversAcrossTheCrate(crate.albums) as album, depth (album.id)}
-						<span class="cover" style:--depth={depth}>
-							<span
-								class="flyer"
-								in:receiveSleeve|global={{ key: album.id, appearanceOrder: i * COVERS_PER_CRATE }}
-								out:sendSleeve|global={{ key: album.id }}
+				<span class="covers" aria-hidden="true">
+					{#each crate.albums as album, depth (album.id)}
+						<span
+							class="cover"
+							data-piece="album {album.id}"
+							style:--how-far-back={toHowFarBack(depth).toFixed(4)}
+							style:z-index={-depth}
+						>
+							<Sleeve
+								{album}
+								sizes={depth < RECORDS_IN_CLEAR_VIEW
+									? '(max-width: 640px) 60vw, 200px'
+									: SMALLEST_COVER_IS_ENOUGH}
 							>
-								<Sleeve {album} sizes="(max-width: 640px) 60vw, 200px"><NoteTag {album} /></Sleeve>
-							</span>
+								{#if hasNote(album)}
+									<NoteTab />
+								{/if}
+							</Sleeve>
 						</span>
 					{/each}
 				</span>
 
-				<span class="front">
+				<span class="front" data-piece="crate {crate.id}" data-fades-when-removed>
 					<b>{crate.name}</b>
 
 					<small>{crate.albums.length} {crate.albums.length === 1 ? 'album' : 'albums'}</small>
@@ -74,35 +76,45 @@
 
 	a {
 		display: block;
-		padding-top: 2.6rem;
+		padding-top: 3.6rem;
 		color: var(--color-ice);
 		text-decoration: none;
 	}
 
+	li {
+		position: relative;
+	}
+
 	.covers {
+		position: relative;
 		display: grid;
 		justify-items: center;
 		height: 8.5rem;
 	}
 
 	.cover {
+		--rise: 3.4rem;
+		--shrink: 22%;
+		--sleeve-shadow: 0 0 transparent;
 		grid-area: 1 / 1;
-		z-index: calc(10 - var(--depth));
 		width: 78%;
-		translate: 0 calc(var(--depth) * -0.8rem);
-		scale: calc(1 - var(--depth) * 0.06);
-		transform-origin: top;
-		filter: brightness(calc(1 - var(--depth) * 0.14));
+		transform: translateY(calc(var(--how-far-back) * (-1 * var(--rise) - var(--shrink))))
+			scale(calc(1 - var(--how-far-back) * 0.22));
+		transform-origin: bottom;
 		transition: translate 0.25s;
+	}
+
+	.cover::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--color-space-950);
+		opacity: calc(var(--how-far-back) * 0.6);
 	}
 
 	a:hover .cover,
 	a:focus-visible .cover {
-		translate: 0 calc(var(--depth) * -0.8rem - 0.7rem);
-	}
-
-	.flyer {
-		display: block;
+		translate: 0 -0.7rem;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -124,7 +136,7 @@
 
 	.front {
 		position: relative;
-		z-index: 11;
+		z-index: 1;
 		display: grid;
 		justify-items: center;
 		gap: 0.35rem;

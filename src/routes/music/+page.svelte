@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
 	import MotionSwitch from '$lib/components/music/MotionSwitch.svelte';
 	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
@@ -11,6 +11,7 @@
 	import Toolbar from '$lib/components/music/Toolbar.svelte';
 	import WarpStars from '$lib/components/music/WarpStars.svelte';
 	import { albums } from '$lib/music/albums';
+	import { moveFrom, readArrangement, type Arrangement } from '$lib/music/arrangement';
 	import {
 		findCrates,
 		findOpenCrate,
@@ -37,12 +38,14 @@
 		return () => clearTimeout(timer);
 	}
 	onMount(endArrivalSoTheMotionSwitchCannotReplayIt);
+	beforeNavigate(() => {
+		isArrival = false;
+	});
 
 	let wasOpenedHere = false;
 	let isPuttingBack = false;
 	let main: HTMLElement;
-	afterNavigate(({ type, from }) => {
-		if (type !== 'enter') isArrival = false;
+	afterNavigate(({ from }) => {
 		const before = from?.route.id === '/music' ? parseAddress(from.url.searchParams) : null;
 		wasOpenedHere = before !== null && !before.albumId;
 		isPuttingBack = false;
@@ -74,6 +77,23 @@
 
 	$effect(() => {
 		if (openCrate) loadTracklists();
+	});
+
+	const shownInOrder = $derived(
+		[address.grouping, address.layout, openCrate?.id]
+			.concat(
+				(openCrate ? [openCrate] : crates).flatMap((crate) => crate.albums.map(({ id }) => id))
+			)
+			.join()
+	);
+	let arrangementBefore: Arrangement | undefined;
+	$effect.pre(() => {
+		void shownInOrder;
+		if (main) arrangementBefore = readArrangement(main);
+	});
+	$effect(() => {
+		void shownInOrder;
+		untrack(() => arrangementBefore && moveFrom(arrangementBefore, main));
 	});
 
 	function putBack() {
@@ -211,8 +231,13 @@
 
 	main {
 		position: relative;
+		isolation: isolate;
 		flex: 1;
 		min-height: 0;
+	}
+
+	main :global([data-has-moved-on]) {
+		visibility: hidden !important;
 	}
 
 	.empty {

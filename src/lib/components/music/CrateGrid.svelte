@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { cubicInOut } from 'svelte/easing';
-	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
@@ -14,25 +12,26 @@
 
 <section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
 	<ul role="list">
-		{#each crate.albums as album, appearanceOrder (album.id)}
-			<li animate:flip={{ duration: moveTime(650), easing: cubicInOut }}>
+		{#each crate.albums as album (album.id)}
+			<li>
 				<a
 					href={resolve(toPath({ ...address, albumId: album.id }))}
 					aria-label="{album.artist}, {album.title}"
 				>
-					{#if address.albumId !== album.id}
-						<div
-							in:receiveSleeve|global={{ key: album.id, appearanceOrder }}
-							out:sendSleeve|global={{ key: album.id }}
-						>
-							<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px"><NoteTag {album} /></Sleeve>
-						</div>
-					{/if}
+					<div class="sleeve" data-piece="album {album.id}">
+						{#if address.albumId !== album.id}
+							<div in:receiveSleeve={{ key: album.id }} out:sendSleeve={{ key: album.id }}>
+								<Sleeve {album} sizes="(max-width: 640px) 30vw, 180px"><NoteTag {album} /></Sleeve>
+							</div>
+						{/if}
+					</div>
 				</a>
 
-				<b>{album.title}</b>
+				<p data-piece="caption {album.id}">
+					<b>{album.title}</b>
 
-				<small>{[album.artist, album.originalYear].filter(Boolean).join(' · ')}</small>
+					<small>{[album.artist, album.originalYear].filter(Boolean).join(' · ')}</small>
+				</p>
 			</li>
 		{/each}
 	</ul>
@@ -55,14 +54,12 @@
 	}
 
 	li {
-		display: grid;
-		align-content: start;
-		gap: 0.15rem;
+		position: relative;
 		min-width: 0;
-		font-size: 0.88rem;
 	}
 
 	a {
+		position: relative;
 		display: block;
 		aspect-ratio: 1;
 		transition: translate 0.25s;
@@ -72,8 +69,20 @@
 		translate: 0 -6px;
 	}
 
+	.sleeve {
+		height: 100%;
+		transform-origin: bottom;
+	}
+
+	p {
+		display: grid;
+		gap: 0.15rem;
+		margin: 0.55rem 0 0;
+		font-size: 0.88rem;
+		transform-origin: bottom;
+	}
+
 	b {
-		margin-top: 0.4rem;
 		font-weight: 600;
 	}
 
