@@ -68,6 +68,7 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 	moves = starts.flatMap(({ place, old, untransformed }, i) => {
 		if (!old || !untransformed) return isSeen(place) ? fadeIn(place.element, fadeInDelay) : [];
 		if (isSamePlace(old, place) || isNeverSeen(old, place)) return [];
+		keepSharperCover(old, place);
 		const timing: KeyframeAnimationOptions = {
 			duration: MOVE_TIME,
 			delay: (i / starts.length) * LONGEST_WAIT,
@@ -108,6 +109,14 @@ function changeLayerOnTheWay(old: Place, place: Place, timing: KeyframeAnimation
 			element.animate([{ offset: 0, opacity: old.shade }], { ...timing, pseudoElement: '::after' })
 		);
 	return changes;
+}
+
+function keepSharperCover(old: Place, place: Place) {
+	const oldCover = old.element.querySelector('img');
+	const cover = place.element.querySelector('img');
+	if (!oldCover || !cover || oldCover === cover || old.width <= place.width) return;
+	cover.decoding = 'sync';
+	cover.sizes = oldCover.sizes;
 }
 
 type UntransformedPlace = Pick<Place, 'left' | 'top' | 'width' | 'height'>;
