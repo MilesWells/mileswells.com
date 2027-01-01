@@ -13,7 +13,7 @@ function findKnown<Known extends string>(known: readonly Known[], name: string):
 export const albums: Album[] = albumData.map((album) => ({
 	...album,
 	genreCrate: findKnown(GENRE_CRATES, album.genreCrate),
-	copies: album.copies.map((copy) => ({ ...copy, format: findKnown(FORMATS, copy.format) }))
+	copy: { ...album.copy, format: findKnown(FORMATS, album.copy.format) }
 }));
 
 const missingCoverIds = new Set<string>(missingCoverData);

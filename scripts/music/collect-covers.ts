@@ -53,12 +53,11 @@ async function downloadFirstFrontCover(entities: Entity[]): Promise<string | nul
 
 const masterIds = await fetchMasterIdsByReleaseId();
 
-const masterUrl = ({ copies }: Album) => {
-	const masterId = masterIds.get(copies[0].releaseId);
+const masterUrl = ({ copy }: Album) => {
+	const masterId = masterIds.get(copy.releaseId);
 	return masterId ? [`https://www.discogs.com/master/${masterId}`] : [];
 };
-const releaseUrls = ({ copies }: Album) =>
-	copies.map(({ releaseId }) => `https://www.discogs.com/release/${releaseId}`);
+const releaseUrl = ({ copy }: Album) => `https://www.discogs.com/release/${copy.releaseId}`;
 
 await mkdir(COVER_DIR, { recursive: true });
 let uncovered: Album[] = [];
@@ -77,8 +76,8 @@ async function searchByMaster(): Promise<FindEntities> {
 }
 
 async function searchByRelease(): Promise<FindEntities> {
-	const found = await findByDiscogsUrl(uncovered.flatMap(releaseUrls));
-	return (album: Album) => releaseUrls(album).flatMap((url) => found[url]);
+	const found = await findByDiscogsUrl(uncovered.map(releaseUrl));
+	return (album: Album) => found[releaseUrl(album)];
 }
 
 async function searchByArtistAndTitle(): Promise<FindEntities> {

@@ -34,7 +34,7 @@ export type Album = {
 	originalYear: number | null;
 	styles: string[];
 	genreCrate: GenreCrate;
-	copies: Copy[];
+	copy: Copy;
 };
 
 export type Track = { position: string; title: string; duration: string };

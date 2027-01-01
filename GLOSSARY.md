@@ -19,15 +19,19 @@ _Avoid_: Page animation, warp
 ## The collection
 
 **Album**:
-One work by one artist, listed once however many copies of it are held.
+One work by one artist, listed once, with the best copy of it.
 _Avoid_: Release, title, item
 
 **Copy**:
-One physical vinyl or CD pressing of an album. Two copies of an album can be the same pressing.
-_Avoid_: Duplicate, version
+One physical vinyl or CD pressing of an album.
+_Avoid_: Version
+
+**Best copy**:
+The one copy that Sweet Tunes shows when several copies of an album are held. A copy with a note wins, then vinyl over CD, then the older pressing. An unknown pressing year counts as the newest.
+_Avoid_: Main copy
 
 **Record**:
-What a visitor picks up and opens on the page. It shows one album and its copies.
+What a visitor picks up and opens on the page. It shows one album and its copy.
 
 **Original year**:
 The year an album first came out. Sorting and decades use it.

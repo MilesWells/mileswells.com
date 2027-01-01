@@ -18,7 +18,6 @@
 		children?: Snippet;
 	} = $props();
 
-	const isVinyl = $derived(album.copies.some((copy) => copy.format === 'vinyl'));
 	const srcset = $derived(isCloseUp ? toCloseUpSrcset(album) : toCoverSrcset(album));
 
 	const toLayers = (widths: number[]) =>
@@ -29,7 +28,7 @@
 	});
 </script>
 
-<div class="sleeve" data-case={isVinyl ? 'cardboard' : 'jewel'}>
+<div class="sleeve" data-case={album.copy.format === 'vinyl' ? 'cardboard' : 'jewel'}>
 	{#if hasCover(album)}
 		<img
 			src={toCoverUrl(album, 250)}

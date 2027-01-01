@@ -7,7 +7,7 @@
 
 	let { album }: { album: Album } = $props();
 
-	const note = $derived(album.copies.find((copy) => copy.note)?.note);
+	const note = $derived(album.copy.note);
 </script>
 
 {#if note}
