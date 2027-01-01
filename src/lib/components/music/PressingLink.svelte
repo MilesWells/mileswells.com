@@ -1,10 +1,8 @@
 <script lang="ts">
-	import type { Copy, Format } from '$lib/music/collection';
+	import type { Copy } from '$lib/music/collection';
 	import ExternalLinkIcon from '../icons/ExternalLinkIcon.svelte';
 
 	let { copy }: { copy: Copy } = $props();
-
-	const FORMAT_NAMES: Record<Format, string> = { vinyl: 'Vinyl', cd: 'CD' };
 </script>
 
 <a
@@ -13,7 +11,7 @@
 	rel="noopener noreferrer"
 >
 	<span class="heading">
-		<b>This Exact Pressing</b>
+		<b>Pressing Details</b>
 
 		<span class="destination">
 			Discogs
@@ -26,12 +24,6 @@
 
 	<dl>
 		<div>
-			<dt>Format</dt>
-
-			<dd>{FORMAT_NAMES[copy.format]}</dd>
-		</div>
-
-		<div>
 			<dt>Pressed</dt>
 
 			<dd>{copy.pressingYear ?? 'Unknown'}</dd>
@@ -42,12 +34,6 @@
 
 			<dd>{copy.label}</dd>
 		</div>
-
-		<div class="edition">
-			<dt>Edition</dt>
-
-			<dd>{copy.formatDetails}</dd>
-		</div>
 	</dl>
 </a>
 
@@ -56,8 +42,6 @@
 		position: relative;
 		display: block;
 		margin: 1.1rem 0;
-		border: 1px solid;
-		border-radius: 3px;
 		background: var(--dial-glass);
 		color: var(--cutout);
 		text-decoration: none;
@@ -118,13 +102,6 @@
 		padding: 0.6rem 0.9rem 0.7rem;
 	}
 
-	.edition {
-		display: flex;
-		gap: 0.6rem;
-		align-items: baseline;
-		grid-column: 1 / -1;
-	}
-
 	dt {
 		font-size: 0.75rem;
 	}
@@ -134,10 +111,5 @@
 		font-size: 0.95rem;
 		font-weight: 600;
 		overflow-wrap: anywhere;
-	}
-
-	.edition dd {
-		font-size: 0.85rem;
-		font-weight: 400;
 	}
 </style>
