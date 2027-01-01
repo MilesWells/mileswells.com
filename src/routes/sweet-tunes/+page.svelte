@@ -226,6 +226,10 @@
 		--button-up-shadow:
 			inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 0 0 1px #4f493d, 0 3px 4px 1px rgb(0 0 0 / 0.55);
 		--button-down-shadow: inset 0 2px 4px rgb(0 0 0 / 0.65), 0 0 0 1px #4f493d;
+		--plate-metal: url('$lib/music/brushed-metal.svg'), linear-gradient(#ece8de, #b9b3a6);
+		--plate-edge: #4f493d;
+		--plate-up-shadow: inset 0 1px 0 #fff, 0 3px 6px rgb(0 0 0 / 0.6);
+		--plate-down-shadow: inset 0 3px 6px rgb(0 0 0 / 0.5);
 		--backlight-bright: #2b7df0;
 		--backlight-dimmest-for-text: #2472e6;
 		--backlight-dim: #0d63db;
