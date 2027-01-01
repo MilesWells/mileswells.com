@@ -54,6 +54,9 @@ export function toPath(address: Address): '/sweet-tunes' | `/sweet-tunes?${strin
 	return params.size > 0 ? `/sweet-tunes?${params}` : '/sweet-tunes';
 }
 
+export const toAllCratesPath = (address: Address) =>
+	toPath({ ...address, crateId: null, search: '' });
+
 const VARIOUS = 'Various';
 const ALBUMS_FOR_OWN_CRATE = 5;
 

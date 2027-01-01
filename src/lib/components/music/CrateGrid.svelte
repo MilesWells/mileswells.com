@@ -6,6 +6,7 @@
 	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
 	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
+	import AllCratesLink from './AllCratesLink.svelte';
 	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -13,6 +14,8 @@
 </script>
 
 <section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
+	<div class="way-out"><AllCratesLink {address} /></div>
+
 	<ul role="list">
 		{#each crate.albums as album (album.id)}
 			<li>
@@ -53,15 +56,21 @@
 	section {
 		position: absolute;
 		inset: 0;
+		display: flex;
+		flex-direction: column;
 		overflow-y: auto;
+	}
+
+	.way-out {
+		padding: 1rem 1.5rem 0;
 	}
 
 	ul {
 		display: grid;
+		flex: 1 0 auto;
 		grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
 		gap: 1.6rem 1.2rem;
 		align-content: start;
-		min-height: 100%;
 		margin: 0;
 		padding: 2rem 1.5rem 3rem;
 		overflow: clip;
@@ -109,6 +118,10 @@
 	}
 
 	@media (max-width: 640px) {
+		.way-out {
+			padding: 0.6rem 1rem 0;
+		}
+
 		ul {
 			grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
 			gap: 1rem 0.8rem;

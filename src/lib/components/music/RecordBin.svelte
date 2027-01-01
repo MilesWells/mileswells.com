@@ -13,6 +13,7 @@
 	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
 	import NextIcon from '../icons/NextIcon.svelte';
 	import PreviousIcon from '../icons/PreviousIcon.svelte';
+	import AllCratesLink from './AllCratesLink.svelte';
 	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -187,6 +188,8 @@
 />
 
 <section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
+	<div class="way-out"><AllCratesLink {address} /></div>
+
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="stage" bind:this={stage} {@attach flipOnWheel} onpointerdown={startDrag}>
 		{#each albums as album, index (album.id)}
@@ -265,10 +268,18 @@
 
 <style>
 	section {
+		--record: min(46dvh, 72vw, 430px);
 		position: absolute;
 		inset: 0;
 		display: flex;
 		flex-direction: column;
+	}
+
+	.way-out {
+		position: absolute;
+		top: 1rem;
+		right: calc(50% + var(--record) / 2 + 1.5rem);
+		z-index: 1;
 	}
 
 	button {
@@ -278,7 +289,6 @@
 	}
 
 	.stage {
-		--record: min(46dvh, 72vw, 430px);
 		position: relative;
 		display: grid;
 		flex: 1;
@@ -443,13 +453,21 @@
 	}
 
 	@media (max-height: 600px) {
-		.stage {
+		section {
 			--record: min(11rem, 72vw);
 		}
 	}
 
+	@media (max-width: 640px) {
+		.way-out {
+			top: 0.6rem;
+			right: auto;
+			left: 1rem;
+		}
+	}
+
 	@media (max-width: 640px) and (min-height: 601px) {
-		.stage {
+		section {
 			--record: min(38dvh, 72vw);
 		}
 	}
