@@ -6,6 +6,7 @@
 	import SearchIcon from '../icons/SearchIcon.svelte';
 	import Choice from './Choice.svelte';
 	import MotionSwitch from './MotionSwitch.svelte';
+	import NotesSwitch from './NotesSwitch.svelte';
 	import TunerScale from './TunerScale.svelte';
 
 	let { address, hasOpenCrate }: { address: Address; hasOpenCrate: boolean } = $props();
@@ -104,16 +105,7 @@
 			}))}
 		/>
 
-		<Choice
-			label="Only records with"
-			options={[
-				{
-					name: 'Notes',
-					href: linkTo({ hasNote: !address.hasNote }),
-					isCurrent: address.hasNote
-				}
-			]}
-		/>
+		<NotesSwitch href={linkTo({ hasNote: !address.hasNote })} isOn={address.hasNote} />
 
 		<div class="crate-controls" inert={!hasOpenCrate}>
 			<Choice
