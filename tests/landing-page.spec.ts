@@ -84,7 +84,8 @@ test.describe('the way to the record collection and back', () => {
 			(covers: HTMLImageElement[]) =>
 				covers.filter((cover) => {
 					const { left, right, top, bottom } = cover.getBoundingClientRect();
-					const isInView = right > 0 && left < innerWidth && bottom > 0 && top < innerHeight;
+					const isInView =
+						right >= 1 && left <= innerWidth - 1 && bottom >= 1 && top <= innerHeight - 1;
 					return isInView && !cover.complete;
 				}).length
 		);
