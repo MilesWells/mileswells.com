@@ -342,22 +342,21 @@
 	.caption button {
 		display: grid;
 		place-items: center;
-		width: 2.9rem;
-		height: 2.9rem;
-		border: 0;
-		border-radius: 50%;
-		background: var(--spun-metal);
-		box-shadow: var(--button-up-shadow);
+		width: 3.2rem;
+		height: 2.8rem;
+		border: 1px solid var(--plate-edge);
+		border-radius: 4px;
+		background: var(--plate-metal);
+		box-shadow: var(--plate-up-shadow);
 		color: var(--engraving);
 	}
 
 	.caption button:hover {
-		filter: brightness(1.12);
+		filter: brightness(1.08);
 	}
 
 	.caption button:active {
-		box-shadow: var(--button-down-shadow);
-		scale: 0.95;
+		box-shadow: var(--plate-down-shadow);
 	}
 
 	section::after {
