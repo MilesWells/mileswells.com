@@ -92,12 +92,29 @@
 	}
 
 	[data-case='jewel'] {
-		--spine: 3.6%;
-		padding-left: var(--spine);
+		--spine: 8.5%;
+		--plastic-edge: 1.4%;
+		padding: var(--plastic-edge) var(--plastic-edge) var(--plastic-edge) var(--spine);
 		border-radius: 4px;
-		background: linear-gradient(rgb(150 175 205) 0 0) left / var(--spine) 100% no-repeat
-			var(--color-space-900);
+		background: linear-gradient(100deg, #39414f, #1a1f29 30% 70%, #39414f);
 		outline: 1px solid rgb(207 232 255 / 0.35);
+	}
+
+	[data-case='jewel']::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: calc(var(--spine) - 0.6%);
+		border-radius: inherit;
+		background:
+			linear-gradient(
+				90deg,
+				rgb(255 255 255 / 0.28),
+				transparent 14% 62%,
+				rgb(255 255 255 / 0.2) 74%,
+				rgb(0 0 0 / 0.7) 82%
+			),
+			repeating-linear-gradient(#08090c 0 1.1cqw, #2b2f38 1.5cqw 1.7cqw, #08090c 2.1cqw);
 	}
 
 	[data-case='jewel']::after {
