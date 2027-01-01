@@ -24,7 +24,19 @@
 	<div class="veil" bind:this={veil}></div>
 
 	<div class="disc" bind:this={disc}>
-		<div class="label" bind:this={label}>Sweet Tunes</div>
+		<div class="label" bind:this={label}>
+			<div class="faceplate">
+				<span class="name">Sweet Tunes</span>
+
+				<span class="speed">33⅓ RPM</span>
+
+				<div class="dial">
+					{#each [88, 92, 96, 100, 104, 108] as frequency (frequency)}
+						<span>{frequency}</span>
+					{/each}
+				</div>
+			</div>
+		</div>
 	</div>
 
 	<div class="rim" bind:this={rim}></div>
@@ -129,27 +141,96 @@
 	}
 
 	.label {
+		--size: calc(var(--diagonal) * 0.34);
 		position: absolute;
 		inset: 33%;
-		padding-top: 7%;
 		border-radius: 50%;
 		background:
 			radial-gradient(
-				circle,
-				var(--color-ice) 0 2%,
-				var(--color-space-950) 2.4% 3%,
-				transparent 3.3%
+				closest-side,
+				transparent 91%,
+				rgb(0 0 0 / 0.55) 91.5%,
+				transparent 95%,
+				rgb(255 214 160 / 0.35) 99%,
+				#15100b
 			),
-			radial-gradient(
-				circle,
-				transparent 0 60%,
-				color-mix(in srgb, var(--color-space-950) 25%, transparent) 60.4% 61%,
-				transparent 61.4%
-			),
-			linear-gradient(var(--color-amber) 58%, var(--color-cobalt) 58%);
-		color: var(--color-space-950);
-		font: 700 calc(var(--diagonal) * 0.036) / 1.5 var(--font-display);
+			url('$lib/music/walnut.svg') center / cover #824725;
+	}
+
+	.label::after {
+		content: '';
+		position: absolute;
+		inset: calc(50% - var(--size) * 0.03);
+		border-radius: 50%;
+		background: radial-gradient(
+			closest-side,
+			var(--color-space-950) 46%,
+			#15100b 50%,
+			#f7f4ec 54%,
+			#a8a296 92%,
+			#4f493d
+		);
+	}
+
+	.faceplate {
+		position: absolute;
+		inset: 5%;
+		overflow: hidden;
+		border-radius: 50%;
+		background: url('$lib/music/brushed-metal.svg'), var(--spun-metal);
+		box-shadow:
+			inset 0 0 0 calc(var(--size) * 0.003) rgb(255 255 255 / 0.7),
+			0 0 0 calc(var(--size) * 0.006) #15100b;
+		color: var(--engraving);
 		text-align: center;
+	}
+
+	.name,
+	.speed {
+		position: absolute;
+		inset-inline: 0;
+	}
+
+	.name {
+		top: 11%;
+		padding-inline: 20%;
+		font: 400 calc(var(--size) * 0.082) / 1.25 var(--font-logo);
+		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+	}
+
+	.speed {
+		bottom: 15%;
+		font: 400 calc(var(--size) * 0.085) / 1.2 var(--font-script);
+	}
+
+	.dial {
+		position: absolute;
+		inset: 37% 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr) 0.7fr repeat(3, 1fr);
+		align-items: center;
+		padding-inline: 5%;
+		border-block: calc(var(--size) * 0.006) solid var(--dial-glass-edge);
+		background: var(--dial-glass);
+		color: var(--backlight-bright);
+		font: 400 calc(var(--size) * 0.12) / 1 var(--font-dial-numbers);
+		letter-spacing: 0.04em;
+	}
+
+	.dial span:nth-child(4) {
+		grid-column: 5;
+	}
+
+	.dial::before {
+		--tick: calc(var(--size) * 0.03);
+		content: '';
+		position: absolute;
+		inset: 8% 4%;
+		background:
+			repeating-linear-gradient(90deg, currentColor 0 0.4%, transparent 0.4% 3.32%) top / 100%
+				var(--tick) no-repeat,
+			repeating-linear-gradient(90deg, currentColor 0 0.4%, transparent 0.4% 3.32%) bottom / 100%
+				var(--tick) no-repeat;
 	}
 
 	.rim {
