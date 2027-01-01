@@ -144,6 +144,11 @@
 		translate: 0 -0.7rem;
 	}
 
+	:global(body:has(> [data-record-jump])) li :global(*) {
+		border-radius: 0;
+		box-shadow: none;
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		:global(:not([data-motion='reduced'])) > :global(main) > [data-arrival='true'] li {
 			animation: drop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 50ms) backwards;
