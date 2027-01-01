@@ -44,6 +44,7 @@ test.describe('the way to the record collection and back', () => {
 		await expect(jump(page)).not.toBeAttached();
 		await isShown(page, 'Miles Wells');
 		await expect(page.locator('main')).toHaveCount(1);
+		await expect.poll(() => page.workers().length, 'workers that still draw stars').toBe(0);
 	});
 
 	for (const { moment, sweetTunesPages } of [

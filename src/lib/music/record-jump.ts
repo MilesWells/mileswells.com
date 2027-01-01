@@ -265,6 +265,7 @@ async function returnToLandingPage({ stage, outgoing, swapPages }: Jump) {
 
 	await swapPages();
 	stage.hide(stage.rim, stage.tunnel);
+	flight.stop();
 	stage.show(stage.veil);
 	const link = findLinkPlace(stage.diagonal);
 	animate(stage.veil, [{ opacity: VEIL_OPACITY }, { opacity: 0 }], { duration: LANDING_TIME });
