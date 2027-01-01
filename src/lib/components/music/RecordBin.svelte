@@ -14,6 +14,8 @@
 	import NextIcon from '../icons/NextIcon.svelte';
 	import PreviousIcon from '../icons/PreviousIcon.svelte';
 	import AllCratesLink from './AllCratesLink.svelte';
+	import CrateFront from './CrateFront.svelte';
+	import CrateWalls from './CrateWalls.svelte';
 	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -101,7 +103,7 @@
 		return {
 			transform: `translateY(${-distance * 5.2}%) translateZ(${-distance * 46}px) rotateX(${Math.min(1, distance) * 9}deg)`,
 			opacity: 1 - Math.max(0, distance - 6) / 3,
-			brightness: 1 - Math.min(0.5, distance * 0.065)
+			shade: Math.min(0.5, distance * 0.065)
 		};
 	}
 
@@ -109,7 +111,7 @@
 		return {
 			transform: `translateY(${-distance * 16}%) translateZ(${-distance * 40}px) rotateX(${Math.max(-88, distance * 88)}deg)`,
 			opacity: Math.max(0, 1 - Math.max(0, -distance - 0.55) * 2.6),
-			brightness: 1
+			shade: 0
 		};
 	}
 
@@ -191,10 +193,22 @@
 	<div class="way-out"><AllCratesLink {address} /></div>
 
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="stage" bind:this={stage} {@attach flipOnWheel} onpointerdown={startDrag}>
+	<div
+		class="stage"
+		data-moves-as-one
+		bind:this={stage}
+		{@attach flipOnWheel}
+		onpointerdown={startDrag}
+	>
+		<div class="crate">
+			<CrateWalls {crate} />
+
+			<CrateFront {crate} />
+		</div>
+
 		{#each albums as album, index (album.id)}
 			{@const distance = toDistance(index)}
-			{@const { transform, opacity, brightness } = tip(distance)}
+			{@const { transform, opacity, shade } = tip(distance)}
 
 			<a
 				class="record"
@@ -203,7 +217,7 @@
 				draggable="false"
 				style:transform
 				style:opacity
-				style:filter={opacity === 0 ? undefined : `brightness(${brightness})`}
+				style:--shade={shade}
 				style:--sleeve-shadow={opacity === 0 ? '0 0 transparent' : undefined}
 				style:z-index={(albums.length - index) * LAYERS_BETWEEN_NEIGHBORS}
 				style:visibility={opacity === 0 ? 'hidden' : 'visible'}
@@ -298,22 +312,48 @@
 		perspective: 1100px;
 		perspective-origin: 50% 12%;
 		clip-path: inset(-200px -100vw 0);
+		animation: show-crate-arriving-from-below 0.7s;
 		cursor: grab;
 		touch-action: none;
 		user-select: none;
+	}
+
+	@keyframes show-crate-arriving-from-below {
+		from,
+		to {
+			clip-path: inset(-200px -100vw -100vh);
+		}
 	}
 
 	.stage:active {
 		cursor: grabbing;
 	}
 
+	.crate {
+		--crate-front-ratio: 0.2;
+		--crate-depth-ratio: 0.43;
+		position: absolute;
+		bottom: 0;
+		width: calc(var(--record) * 1.28);
+		justify-self: center;
+	}
+
 	.record {
 		grid-area: 1 / 1;
 		width: var(--record);
-		margin-bottom: 26px;
+		margin-bottom: calc(var(--record) * 0.09);
 		cursor: inherit;
 		transform-origin: 50% 100%;
 		will-change: transform;
+	}
+
+	.record::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--color-space-950);
+		opacity: var(--shade);
+		pointer-events: none;
 	}
 
 	.caption {

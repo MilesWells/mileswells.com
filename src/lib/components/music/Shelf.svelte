@@ -6,6 +6,8 @@
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
 	import { moveTime } from '$lib/music/motion.svelte';
+	import CrateFront from './CrateFront.svelte';
+	import CrateWalls from './CrateWalls.svelte';
 	import NoteTab from './NoteTab.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -33,7 +35,13 @@
 >
 	{#each crates as crate, i (crate.id)}
 		<li style:--i={i}>
-			<a data-crate={crate.id} href={resolve(toPath({ ...address, crateId: crate.id }))}>
+			<a
+				data-crate={crate.id}
+				data-moves-as-one
+				href={resolve(toPath({ ...address, crateId: crate.id }))}
+			>
+				<CrateWalls {crate} />
+
 				<span class="covers" aria-hidden="true">
 					{#each crate.albums as album, depth (album.id)}
 						<span
@@ -58,11 +66,7 @@
 					{/each}
 				</span>
 
-				<span class="front" data-piece="crate {crate.id}" data-fades-when-removed>
-					<b>{crate.name}</b>
-
-					<small>{crate.albums.length} {crate.albums.length === 1 ? 'album' : 'albums'}</small>
-				</span>
+				<CrateFront {crate} />
 			</a>
 		</li>
 	{/each}
@@ -70,7 +74,10 @@
 
 <style>
 	ul {
+		--crate-front-ratio: 0.41;
+		--crate-depth-ratio: 0.37;
 		position: absolute;
+		isolation: isolate;
 		inset: 0;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -83,8 +90,9 @@
 	}
 
 	a {
+		position: relative;
 		display: block;
-		padding-top: 3.6rem;
+		padding: 3.6rem 0 calc(var(--crate-front-ratio) * 100%);
 		color: var(--color-ice);
 		text-decoration: none;
 	}
@@ -96,17 +104,27 @@
 	.covers {
 		position: relative;
 		display: grid;
+		align-items: end;
 		justify-items: center;
 		aspect-ratio: 5 / 3;
 		min-height: 0;
+	}
+
+	.covers::before {
+		content: '';
+		aspect-ratio: 1;
+	}
+
+	.covers::before,
+	.cover {
+		grid-area: 1 / 1;
+		width: 78%;
 	}
 
 	.cover {
 		--rise: 3.4rem;
 		--shrink: 22%;
 		--sleeve-shadow: 0 0 transparent;
-		grid-area: 1 / 1;
-		width: 78%;
 		transform: translateY(calc(var(--how-far-back) * (-1 * var(--rise) - var(--shrink))))
 			scale(calc(1 - var(--how-far-back) * 0.22));
 		transform-origin: bottom;
@@ -143,33 +161,6 @@
 		}
 	}
 
-	.front {
-		position: relative;
-		z-index: 1;
-		display: grid;
-		justify-items: center;
-		gap: 0.35rem;
-		padding: 0.9rem 0.5rem;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 50%, transparent);
-		border-bottom-width: 4px;
-		border-radius: 6px;
-		background: var(--crate-board);
-		box-shadow: 0 -10px 24px rgb(4 8 22 / 0.65);
-	}
-
-	b {
-		padding: 0.2rem 0.9rem;
-		border-radius: 3px;
-		background: var(--color-amber);
-		color: var(--color-space-950);
-		font: 700 1rem var(--font-display);
-		text-align: center;
-	}
-
-	small {
-		font-size: 0.85rem;
-	}
-
 	@media (max-width: 640px) {
 		ul {
 			grid-auto-flow: column;
@@ -190,6 +181,7 @@
 			height: min(44vw, 34dvh);
 		}
 
+		.covers::before,
 		.cover {
 			width: min(78%, 46dvh);
 		}
