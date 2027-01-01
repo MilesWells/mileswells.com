@@ -257,9 +257,7 @@
 			>
 				{section.name}
 
-				{#if section.count > 1}
-					<small>{section.count}</small>
-				{/if}
+				<small>{section.count} {section.count === 1 ? 'album' : 'albums'}</small>
 			</button>
 		{/each}
 	</nav>
@@ -383,14 +381,20 @@
 		--sunk: 0.4rem;
 		position: relative;
 		isolation: isolate;
+		display: grid;
 		flex: none;
-		padding: 0.3rem 1.1rem 0.6rem;
+		justify-items: center;
+		padding: 0.6rem 1.1rem 0.7rem;
 		border: 0;
 		background: none;
 		color: #d6cbb5;
 		font: 600 1.15rem/1.2 var(--font-note);
 		transform: translateY(var(--sunk));
 		transition: transform 0.25s;
+	}
+
+	nav small {
+		font: 500 0.72rem/1.2 var(--font-sans);
 	}
 
 	nav button:nth-child(3n + 2) {

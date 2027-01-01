@@ -229,7 +229,11 @@ test.describe('on a short window', () => {
 
 test('keeps the front record when a filter removes others', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
-	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
+	const rush = albums.filter((album) => album.artist === 'Rush');
+	await page
+		.getByRole('navigation')
+		.getByRole('button', { name: `Rush ${rush.length} albums`, exact: true })
+		.click();
 	await expect(frontRecord(page)).toHaveText('2112');
 	await page.getByRole('link', { name: 'Vinyl' }).click();
 	await expect(page).toHaveURL('/sweet-tunes?crate=prog&format=vinyl');
