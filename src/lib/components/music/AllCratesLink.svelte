@@ -7,48 +7,46 @@
 </script>
 
 <a href={resolve(toAllCratesPath(address))} data-leaves-crate>
-	<span class="knob"><CratesIcon /></span>
+	<span class="icon"><CratesIcon /></span>
 
 	<span class="label">All Crates</span>
 </a>
 
 <style>
 	a {
-		display: flex;
-		gap: 0.7rem;
-		align-items: center;
+		display: block;
 		width: max-content;
-		border-radius: 1.45rem;
-		color: var(--color-ice);
-		font-weight: 600;
+		padding: 0.6rem 1.1rem;
+		border: 1px solid var(--plate-edge);
+		border-radius: 4px;
+		background: var(--plate-metal);
+		box-shadow: var(--plate-up-shadow);
+		color: var(--engraving);
+		font-weight: 650;
 		text-decoration: none;
 	}
 
-	.knob {
-		display: grid;
-		place-items: center;
-		width: 2.9rem;
-		height: 2.9rem;
-		border-radius: 50%;
-		background: var(--spun-metal);
-		box-shadow: var(--button-up-shadow);
-		color: var(--engraving);
+	a:hover {
+		filter: brightness(1.08);
 	}
 
-	.label {
-		padding-right: 0.8rem;
+	a:active {
+		box-shadow: var(--plate-down-shadow);
 	}
 
-	a:hover .knob {
-		filter: brightness(1.12);
-	}
-
-	a:active .knob {
-		box-shadow: var(--button-down-shadow);
-		scale: 0.95;
+	.icon {
+		display: none;
 	}
 
 	@media (max-width: 900px) {
+		a {
+			padding: 0.7rem;
+		}
+
+		.icon {
+			display: block;
+		}
+
 		.label {
 			position: absolute;
 			clip-path: inset(50%);

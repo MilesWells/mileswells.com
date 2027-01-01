@@ -95,7 +95,7 @@
 		type="button"
 		class="close"
 		onclick={onclose}
-		out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}>Put it back</button
+		out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}>Put it Back</button
 	>
 
 	<div class="object">
@@ -241,15 +241,13 @@
 	.close {
 		position: fixed;
 		top: 1.25rem;
-		right: 1.5rem;
+		left: 1.5rem;
 		z-index: 3;
 		padding: 0.6rem 1.1rem;
-		border: 1px solid #4f493d;
+		border: 1px solid var(--plate-edge);
 		border-radius: 4px;
-		background: url('$lib/music/brushed-metal.svg'), linear-gradient(#ece8de, #b9b3a6);
-		box-shadow:
-			inset 0 1px 0 #fff,
-			0 3px 6px rgb(0 0 0 / 0.6);
+		background: var(--plate-metal);
+		box-shadow: var(--plate-up-shadow);
 		color: var(--engraving);
 		font-weight: 650;
 	}
@@ -259,7 +257,7 @@
 	}
 
 	.close:active {
-		box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.5);
+		box-shadow: var(--plate-down-shadow);
 	}
 
 	.object {
@@ -380,6 +378,7 @@
 	@media (max-height: 600px) {
 		dialog {
 			align-items: start;
+			padding-top: 4.5rem;
 		}
 
 		.details {

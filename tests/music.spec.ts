@@ -785,7 +785,7 @@ test.describe('an open record', () => {
 		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
 		await record.press('Enter');
-		await expect(openRecord(page).getByRole('button', { name: 'Put it back' })).toBeFocused();
+		await expect(openRecord(page).getByRole('button', { name: 'Put it Back' })).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(openRecord(page)).toHaveCount(0);
 		await expect(record).toBeFocused();
@@ -795,7 +795,7 @@ test.describe('an open record', () => {
 		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: 'Asia, Alpha' });
 		await record.press('Enter');
-		const putBack = openRecord(page).getByRole('button', { name: 'Put it back' });
+		const putBack = openRecord(page).getByRole('button', { name: 'Put it Back' });
 		await expect(putBack).toBeFocused();
 		await page.keyboard.press('Escape');
 		await expect(record).toBeFocused();
@@ -809,14 +809,14 @@ test.describe('an open record', () => {
 		await page.goto('/sweet-tunes');
 		await crateLinks(page).filter({ hasText: 'Prog' }).click();
 		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
-		await openRecord(page).getByRole('button', { name: 'Put it back' }).dblclick();
+		await openRecord(page).getByRole('button', { name: 'Put it Back' }).dblclick();
 		await expect(openRecord(page)).toHaveCount(0);
 		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
 	});
 
 	test('opens from its own link and closes to its crate', async ({ page }) => {
 		await page.goto(signed);
-		await openRecord(page).getByRole('button', { name: 'Put it back' }).click();
+		await openRecord(page).getByRole('button', { name: 'Put it Back' }).click();
 		await expect(openRecord(page)).toHaveCount(0);
 		await expect(page).toHaveURL(inCrate);
 		await expect(frontRecord(page)).toHaveText('Goodbye Yellow Brick Road');
