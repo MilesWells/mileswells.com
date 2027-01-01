@@ -193,19 +193,33 @@
 	}
 
 	.scale::before {
-		--megahertz: calc((100% - 1px) / 20);
-		inset: auto 1rem 0;
+		--wide-enough-to-always-fill-a-pixel: 1.02px;
+		--room-past-end-ticks: 2px;
+		--tick-start: var(--room-past-end-ticks);
+		--tick-end: calc(var(--tick-start) + var(--wide-enough-to-always-fill-a-pixel));
+		--megahertz: calc((100% - var(--tick-end) - var(--room-past-end-ticks)) / 20);
+		inset: auto calc(1rem - var(--room-past-end-ticks)) 0;
 		height: 0.7rem;
 		border-bottom: 2px solid;
 		background:
-			repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--megahertz)),
+			repeating-linear-gradient(
+				90deg,
+				currentColor var(--tick-start) var(--tick-end),
+				transparent var(--tick-end) calc(var(--tick-start) + var(--megahertz))
+			),
 			repeating-linear-gradient(
 					90deg,
-					currentColor 0 1px,
-					transparent 1px calc(var(--megahertz) / 5)
+					currentColor var(--tick-start) var(--tick-end),
+					transparent var(--tick-end) calc(var(--tick-start) + var(--megahertz) / 5)
 				)
 				bottom / 100% 40% no-repeat;
 		filter: drop-shadow(0 0 4px var(--color-azure));
+	}
+
+	@media (resolution < 1dppx) {
+		.scale::before {
+			--wide-enough-to-always-fill-a-pixel: 2px;
+		}
 	}
 
 	.scale::after {
