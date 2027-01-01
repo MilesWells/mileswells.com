@@ -28,7 +28,11 @@
 	});
 </script>
 
-<div class="sleeve" data-case={album.copy.format === 'vinyl' ? 'cardboard' : 'jewel'}>
+<div
+	class="sleeve"
+	data-case={album.copy.format === 'vinyl' ? 'cardboard' : 'jewel'}
+	data-is-close-up={isCloseUp}
+>
 	{#if hasCover(album)}
 		<img
 			src={toCoverUrl(album, 250)}
@@ -92,27 +96,51 @@
 	}
 
 	[data-case='jewel'] {
+		--cloudiness: 0.72;
 		--case-width: 14.2;
 		--case-height: 12.5;
 		--cover-size: 12;
-		--edge: calc((var(--case-height) - var(--cover-size)) / 2 / var(--case-width) * 100%);
-		--spine: calc((var(--case-width) - var(--cover-size)) / var(--case-width) * 100% - var(--edge));
+		--spine-width: 1.2;
+		--spine: calc(var(--spine-width) / var(--case-width) * 100%);
+		--side-edge: calc(
+			(var(--case-width) - var(--spine-width) - var(--cover-size)) / 2 / var(--case-width) * 100%
+		);
+		--top-edge: calc((var(--case-height) - var(--cover-size)) / 2 / var(--case-width) * 100%);
 		aspect-ratio: var(--case-width) / var(--case-height);
-		padding: var(--edge) var(--edge) var(--edge) var(--spine);
+		padding: var(--top-edge) var(--side-edge) var(--top-edge) calc(var(--spine) + var(--side-edge));
 		border-radius: 3px;
-		background: linear-gradient(100deg, #39414f, #1a1f29 30% 70%, #39414f);
-		outline: 1px solid rgb(207 232 255 / 0.3);
+		background:
+			linear-gradient(
+				168deg,
+				rgb(255 255 255 / 0.34),
+				rgb(255 255 255 / 0.05) 5% 21%,
+				rgb(255 255 255 / 0.22) 27%,
+				rgb(255 255 255 / 0.03) 36% 58%,
+				rgb(255 255 255 / 0.15) 66%,
+				rgb(255 255 255 / 0.04) 73% 88%,
+				rgb(255 255 255 / 0.26)
+			),
+			rgb(104 118 135 / var(--cloudiness));
+		outline: 1px solid rgb(225 236 248 / 0.4);
 		outline-offset: -1px;
+	}
+
+	[data-case='jewel'][data-is-close-up='true'] {
+		--cloudiness: 0.4;
+		backdrop-filter: blur(5px);
 	}
 
 	[data-case='jewel'] > :is(img, p) {
 		height: auto;
 		aspect-ratio: 1;
 		border-radius: 0;
+		box-shadow:
+			0 0 0 0.5px rgb(0 0 0 / 0.6),
+			0 0 0.5cqw 0.15cqw rgb(0 0 0 / 0.45);
 	}
 
 	[data-case='jewel']::before {
-		--ridges: 8;
+		--ridges: 15;
 		content: '';
 		position: absolute;
 		inset: 0 auto 0 0;

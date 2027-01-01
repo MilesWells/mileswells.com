@@ -76,8 +76,8 @@
 		background:
 			radial-gradient(
 				closest-side,
-				rgb(70 78 92 / 0.55) 41%,
-				transparent 41.6% 96.6%,
+				rgb(70 78 92 / 0.55) 34.6%,
+				transparent 35.2% 96.6%,
 				rgb(225 234 245 / 0.5) 97.2%
 			),
 			repeating-conic-gradient(
@@ -99,18 +99,18 @@
 				#c5cad2 47.5%,
 				#f4f6f9 50%
 			);
-		mask: radial-gradient(closest-side, transparent 37.6%, #000 38.2%);
+		mask: radial-gradient(closest-side, transparent 33%, #000 33.5%);
 	}
 
 	[data-format='cd']::after {
 		background: radial-gradient(
 			closest-side,
 			rgb(235 242 250 / 0.75) 13.4%,
-			rgb(190 205 225 / 0.22) 14.4% 26.5%,
-			rgb(235 242 250 / 0.65) 27.4% 28.4%,
-			rgb(190 205 225 / 0.3) 29.4% 36.6%,
-			rgb(235 242 250 / 0.6) 37.6% 38.2%,
-			transparent 38.6%
+			rgb(190 205 225 / 0.22) 14.4% 23%,
+			rgb(235 242 250 / 0.65) 23.8% 24.6%,
+			rgb(190 205 225 / 0.3) 25.4% 32.1%,
+			rgb(235 242 250 / 0.6) 32.8% 33.3%,
+			transparent 33.7%
 		);
 		mask: radial-gradient(closest-side, transparent 12.2%, #000 12.8%);
 	}
