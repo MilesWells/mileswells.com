@@ -116,15 +116,19 @@ for (const { change, linkName, moved } of [
 					Array.from(
 						document.querySelectorAll<HTMLElement>('main [data-piece^="album "]:not([inert] *)'),
 						(sleeve) => {
-							const { left, width, bottom } = sleeve.getBoundingClientRect();
+							const { left, width, top, bottom } = sleeve.getBoundingClientRect();
 							const isHidden = getComputedStyle(sleeve).visibility === 'hidden';
-							return [sleeve.dataset.piece!, { sleeve, x: left + width / 2, bottom, isHidden }];
+							return [
+								sleeve.dataset.piece!,
+								{ sleeve, x: left + width / 2, top, bottom, isHidden }
+							];
 						}
 					)
 				);
 			let before = readPlaces();
-			const isInSight = ({ x, isHidden }: { x: number; isHidden: boolean }) =>
-				!isHidden && x > 0 && x < innerWidth;
+			type Seen = { x: number; top: number; isHidden: boolean };
+			const isInSight = ({ x, top, isHidden }: Seen) =>
+				!isHidden && x > 0 && x < innerWidth && top < innerHeight;
 			return new Promise<{ albumIds: string[]; distance: number }>((resolve) => {
 				const look = () => {
 					const now = readPlaces();
