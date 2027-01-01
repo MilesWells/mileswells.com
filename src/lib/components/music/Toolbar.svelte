@@ -178,7 +178,7 @@
 	}
 
 	.dial:focus-within {
-		outline: 2px solid #12308f;
+		outline: 2px solid var(--focus-on-metal);
 		outline-offset: 2px;
 	}
 

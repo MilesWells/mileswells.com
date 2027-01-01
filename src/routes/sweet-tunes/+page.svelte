@@ -226,6 +226,17 @@
 		--button-up-shadow:
 			inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 0 0 1px #4f493d, 0 3px 4px 1px rgb(0 0 0 / 0.55);
 		--plate-metal: url('$lib/music/brushed-metal.svg'), linear-gradient(#ece8de, #b9b3a6);
+		--walnut-case:
+			linear-gradient(rgb(255 214 160 / 0.22), transparent 0.6rem),
+			linear-gradient(transparent calc(100% - 0.8rem), rgb(0 0 0 / 0.4)),
+			url('$lib/music/walnut.svg') #824725;
+		--faceplate-metal:
+			url('$lib/music/brushed-metal.svg'),
+			linear-gradient(100deg, #bcb6a9, #e4e0d5 30%, #cbc6ba 55%, #e0dbd0 78%, #b7b1a4);
+		--faceplate-edge:
+			inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 0 0 3px #15100b,
+			0 0 0 4px rgb(255 214 160 / 0.25);
+		--focus-on-metal: #12308f;
 		--plate-edge: #4f493d;
 		--plate-up-shadow: inset 0 1px 0 #fff, 0 3px 6px rgb(0 0 0 / 0.6);
 		--plate-down-shadow: inset 0 3px 6px rgb(0 0 0 / 0.5);
@@ -260,10 +271,7 @@
 		position: relative;
 		z-index: 5;
 		padding: 0.8rem 1.4rem 0.95rem;
-		background:
-			linear-gradient(rgb(255 214 160 / 0.22), transparent 0.6rem),
-			linear-gradient(transparent calc(100% - 0.8rem), rgb(0 0 0 / 0.4)),
-			url('$lib/music/walnut.svg') #824725;
+		background: var(--walnut-case);
 		box-shadow: 0 10px 28px rgb(0 0 0 / 0.6);
 	}
 
@@ -273,19 +281,13 @@
 		gap: 0.55rem;
 		padding: 0.5rem 1rem 0.7rem;
 		border-radius: 2px;
-		background:
-			url('$lib/music/brushed-metal.svg'),
-			linear-gradient(100deg, #bcb6a9, #e4e0d5 30%, #cbc6ba 55%, #e0dbd0 78%, #b7b1a4);
-		box-shadow:
-			inset 0 1px 0 rgb(255 255 255 / 0.8),
-			inset 0 -1px 0 rgb(0 0 0 / 0.35),
-			0 0 0 3px #15100b,
-			0 0 0 4px rgb(255 214 160 / 0.25);
+		background: var(--faceplate-metal);
+		box-shadow: var(--faceplate-edge);
 		color: var(--engraving);
 	}
 
 	.faceplate :global(:focus-visible) {
-		outline-color: #12308f;
+		outline-color: var(--focus-on-metal);
 	}
 
 	.title {

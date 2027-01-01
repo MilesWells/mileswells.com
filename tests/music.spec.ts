@@ -654,14 +654,14 @@ test.describe('an open record', () => {
 		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
 	});
 
-	test('shows every track time in full beside a long name', async ({ page }) => {
+	test('shows every track time in full beside a long name and a scrollbar', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog&record=rush-2112');
 		const tracklist = openRecord(page).getByRole('region', { name: 'Tracklist' });
 		await expect(tracklist.getByRole('time').first()).toHaveText('20:33');
 		const findCutOffTimes = () =>
 			tracklist.evaluate((region: HTMLElement) => {
-				const scrollbarWidth = region.offsetWidth - region.clientWidth;
-				const edge = region.getBoundingClientRect().right - scrollbarWidth;
+				const WIDEST_THIN_SCROLLBAR = 15;
+				const edge = region.getBoundingClientRect().right - WIDEST_THIN_SCROLLBAR;
 				return [...region.querySelectorAll('time')]
 					.filter((time) => {
 						const text = document.createRange();
@@ -728,7 +728,7 @@ test.describe('an open record', () => {
 			const discShows = watchUntil('disc shows');
 			await page.getByRole('link', { name }).click();
 			await expect(openRecord(page)).toBeVisible();
-			await expect(openRecord(page).getByRole('region', { name: 'Tracklist' })).toHaveCount(0);
+			await expect(openRecord(page).locator('ol li').first()).toHaveCSS('opacity', '0');
 			const start = await discShows;
 			expect(start.sleeveMoves).toBe(false);
 			expect(start.offset, 'the cover hides the disc').toBeLessThan(1);
