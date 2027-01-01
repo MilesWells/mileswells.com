@@ -160,9 +160,29 @@
 		border: 2px solid var(--dial-glass-edge);
 		border-radius: 3px;
 		background: var(--dial-glass);
-		box-shadow: var(--dial-glass-shadow);
-		color: var(--dial-text);
+		box-shadow:
+			inset 0 2px 5px #000,
+			0 1px 0 rgb(255 255 255 / 0.7);
+		color: var(--cutout);
 		cursor: text;
+		isolation: isolate;
+	}
+
+	.dial::after {
+		--lamp: 13% 120%;
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		background:
+			radial-gradient(16% 150% at 14% 50%, var(--backlight-bright), transparent),
+			linear-gradient(90deg, var(--backlight-dimmest-for-text) 36%, transparent 42%),
+			radial-gradient(var(--lamp) at 47% 50%, var(--backlight-bright), transparent),
+			radial-gradient(var(--lamp) at 69% 50%, var(--backlight-bright), transparent),
+			radial-gradient(var(--lamp) at 91% 50%, var(--backlight-bright), transparent),
+			var(--backlight-between-lamps);
+		mix-blend-mode: multiply;
+		pointer-events: none;
 	}
 
 	.dial:focus-within {
@@ -178,7 +198,6 @@
 		padding-bottom: 1rem;
 		font: 400 2rem/0.8 var(--font-dial-numbers);
 		letter-spacing: 0.04em;
-		text-shadow: var(--dial-text-glow);
 	}
 
 	.scale span {
@@ -213,7 +232,6 @@
 					transparent var(--tick-end) calc(var(--tick-start) + var(--megahertz) / 5)
 				)
 				bottom / 100% 40% no-repeat;
-		filter: drop-shadow(0 0 4px var(--color-cyan));
 	}
 
 	@media (resolution < 1dppx) {
@@ -225,8 +243,8 @@
 	.scale::after {
 		inset: -0.5rem auto -0.5rem 15%;
 		width: 2px;
-		background: #ff5b45;
-		box-shadow: 0 0 7px #ff5b45;
+		z-index: 2;
+		background: var(--needle);
 		transition: left 0.7s cubic-bezier(0.3, 1.2, 0.4, 1);
 	}
 
@@ -236,22 +254,18 @@
 
 	input {
 		flex: 1;
-		--room-for-glow: 0.6rem;
 		min-width: 0;
-		margin-left: calc(-1 * var(--room-for-glow));
 		padding: 0;
 		border: 0;
 		outline: none;
 		background: none;
-		color: var(--color-ice);
+		color: inherit;
 		font: 400 0.85rem/2.9 var(--font-dial-text);
-		text-indent: var(--room-for-glow);
 		text-overflow: ellipsis;
-		text-shadow: var(--dial-text-glow);
 	}
 
 	input::placeholder {
-		color: var(--dial-text);
+		color: inherit;
 		opacity: 1;
 	}
 
@@ -287,6 +301,12 @@
 		.dial {
 			height: 3.1rem;
 			padding: 0 0.8rem 0.7rem;
+		}
+
+		.dial::after {
+			background:
+				radial-gradient(45% 90% at 40% 35%, var(--backlight-bright), transparent),
+				linear-gradient(var(--backlight-dimmest-for-text) 65%, var(--backlight-between-lamps) 90%);
 		}
 
 		input {

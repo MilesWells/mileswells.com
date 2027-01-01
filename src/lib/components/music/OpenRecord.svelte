@@ -322,21 +322,37 @@
 		position: relative;
 		margin: 1.1rem 0;
 		padding: 0.55rem 0.8rem 0.55rem 1.6rem;
-		border: 1px solid var(--color-azure);
+		border: 1px solid;
 		border-radius: 3px;
 		background: var(--dial-glass);
-		box-shadow: inset 0 0 22px rgb(47 91 234 / 0.6);
+		color: var(--cutout);
 		font-size: 0.92rem;
-		text-shadow: var(--dial-text-glow);
+		isolation: isolate;
+	}
+
+	.copy::after {
+		content: '';
+		position: absolute;
+		inset: -1px;
+		z-index: 1;
+		background:
+			radial-gradient(40% 130% at 25% 50%, var(--backlight-bright), transparent),
+			linear-gradient(
+				90deg,
+				var(--backlight-dimmest-for-text) calc(100% - 0.8rem),
+				var(--backlight-between-lamps)
+			);
+		mix-blend-mode: multiply;
+		pointer-events: none;
 	}
 
 	.copy::before {
 		content: '';
 		position: absolute;
 		inset: 0.7rem auto 0.7rem 0.7rem;
+		z-index: 2;
 		width: 2px;
-		background: #ff5b45;
-		box-shadow: 0 0 7px #ff5b45;
+		background: var(--needle);
 	}
 
 	.copy small {
