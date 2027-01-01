@@ -97,7 +97,7 @@
 
 	[data-case='jewel'] {
 		--cloudiness: 0.72;
-		--case-width: 14.2;
+		--case-width: 13.7;
 		--case-height: 12.5;
 		--cover-size: 12;
 		--spine-width: 1.2;
