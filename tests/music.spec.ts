@@ -392,18 +392,23 @@ test('waits for a pause in typing before it searches, and lets a click overtake 
 	await page.clock.runFor(100);
 	await expect(page).toHaveURL('/sweet-tunes?q=rush2');
 	await search.fill('rush');
-	await page.getByRole('link', { name: 'All Crates' }).click();
+	await page.getByRole('banner').getByRole('link', { name: 'All Crates' }).click();
 	await page.clock.runFor(1000);
 	await expect(page).toHaveURL('/sweet-tunes');
 	await expect(search).toHaveValue('');
 });
 
-test('returns from an open crate to all the crates', async ({ page }) => {
-	await page.goto('/sweet-tunes?crate=prog');
-	await page.getByRole('link', { name: 'All Crates' }).click();
-	await expect(page).toHaveURL('/sweet-tunes');
-	await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
-});
+for (const { place, landmark, layout } of [
+	{ place: 'breadcrumb', landmark: 'banner', layout: 'bin' },
+	{ place: 'button beside a bin', landmark: 'main', layout: 'bin' },
+	{ place: 'button above a grid', landmark: 'main', layout: 'grid' }
+] as const) {
+	test(`returns to all the crates from the ${place}`, async ({ page }) => {
+		await page.goto(`/sweet-tunes?crate=prog&layout=${layout}`);
+		await page.getByRole(landmark).getByRole('link', { name: 'All Crates' }).click();
+		await expect(crateLinks(page).filter({ hasText: 'Prog' })).toBeFocused();
+	});
+}
 
 test('opens the same place from its link, and Back leaves it', async ({ page }) => {
 	await page.goto('/sweet-tunes');
@@ -431,7 +436,7 @@ test('asks at once for covers as large on the way back to the shelf as in the op
 		);
 	const sizesInCrate = await readCoverSizes();
 	expect(Object.keys(sizesInCrate).length).toBeGreaterThan(5);
-	await page.getByRole('link', { name: 'All Crates' }).click();
+	await page.getByRole('banner').getByRole('link', { name: 'All Crates' }).click();
 	await expect(crateLinks(page).first()).toBeVisible();
 	expect(await readCoverSizes()).toMatchObject(sizesInCrate);
 	const lazyAlbums = await page
@@ -458,7 +463,7 @@ test('starts the way back to the shelf with the front record as bright as in the
 				});
 			})
 	);
-	await page.getByRole('link', { name: 'All Crates' }).click();
+	await page.getByRole('banner').getByRole('link', { name: 'All Crates' }).click();
 	expect(await shadeAtStart).toBeLessThan(0.05);
 });
 
@@ -503,7 +508,7 @@ for (const { change, url, linkName } of [
 					});
 				})
 		);
-		await page.getByRole('link', { name: linkName }).click();
+		await page.getByRole('banner').getByRole('link', { name: linkName }).click();
 		const tradesByPair = new Map<string, { isInNameOrder: boolean; trades: number }>();
 		for (const stack of await stacksOnTheWay) {
 			stack.forEach((upper, depth) => {

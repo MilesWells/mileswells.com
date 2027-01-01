@@ -68,7 +68,9 @@
 		const crateLeft = newView?.querySelector<HTMLElement>(
 			`[data-crate="${CSS.escape(before.crateId ?? '')}"]`
 		);
-		const firstReachableLink = newView?.querySelector<HTMLElement>('a:not([tabindex="-1"])');
+		const firstReachableLink = newView?.querySelector<HTMLElement>(
+			'a:not([tabindex="-1"], [data-leaves-crate])'
+		);
 		(crateLeft ?? firstReachableLink)?.focus();
 	}
 

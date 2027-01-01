@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { toPath, type Address, type Crate } from '$lib/music/browse';
+	import { toAllCratesPath, type Address, type Crate } from '$lib/music/browse';
 
 	let { address, openCrate }: { address: Address; openCrate: Crate | null } = $props();
 </script>
@@ -11,7 +11,7 @@
 
 		{#if openCrate}
 			<li>
-				<a href={resolve(toPath({ ...address, crateId: null, search: '' }))}>All Crates</a>
+				<a href={resolve(toAllCratesPath(address))}>All Crates</a>
 			</li>
 
 			<li aria-current="page">{openCrate.name}</li>
