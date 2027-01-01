@@ -606,6 +606,25 @@ test.describe('an open record', () => {
 		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
 	});
 
+	test('shows every track time in full beside a long name', async ({ page }) => {
+		await page.goto('/sweet-tunes?crate=prog&record=rush-2112');
+		const tracklist = openRecord(page).getByRole('region', { name: 'Tracklist' });
+		await expect(tracklist.getByRole('time').first()).toHaveText('20:33');
+		const findCutOffTimes = () =>
+			tracklist.evaluate((region: HTMLElement) => {
+				const scrollbarWidth = region.offsetWidth - region.clientWidth;
+				const edge = region.getBoundingClientRect().right - scrollbarWidth;
+				return [...region.querySelectorAll('time')]
+					.filter((time) => {
+						const text = document.createRange();
+						text.selectNodeContents(time);
+						return text.getBoundingClientRect().right > edge;
+					})
+					.map((time) => time.textContent);
+			});
+		await expect.poll(findCutOffTimes).toEqual([]);
+	});
+
 	for (const { format, crate, name } of [
 		{ format: 'vinyl', crate: 'prog', name: 'Asia, Alpha' },
 		{ format: 'cd', crate: 'metal-hard-rock', name: 'Aerosmith, Pump' }
