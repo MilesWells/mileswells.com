@@ -30,6 +30,7 @@
 	const CONTROLS_FADE_TIME = 400;
 	const TRACK_TIME = 50;
 	const LAST_STAGGERED_TRACK = 14;
+	const AFTER_SLASH = /(?<=\/)/;
 	const TRACK_STAGGER = (DISC_OUT_TIME - TRACK_TIME) / LAST_STAGGERED_TRACK;
 
 	const { copy } = $derived(album);
@@ -186,7 +187,9 @@
 							>
 								<span>{position}</span>
 
-								{title}
+								<div>
+									{#each title.split(AFTER_SLASH) as part, j (j)}{part}<wbr />{/each}
+								</div>
 
 								<time>{duration}</time>
 							</li>
