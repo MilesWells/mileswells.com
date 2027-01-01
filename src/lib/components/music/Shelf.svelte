@@ -97,7 +97,8 @@
 		position: relative;
 		display: grid;
 		justify-items: center;
-		height: 8.5rem;
+		aspect-ratio: 5 / 3;
+		min-height: 0;
 	}
 
 	.cover {
@@ -185,6 +186,7 @@
 		}
 
 		.covers {
+			aspect-ratio: auto;
 			height: min(44vw, 34dvh);
 		}
 
