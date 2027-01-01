@@ -186,6 +186,16 @@ test('keeps the same album in front of each crate as the shuffle starts', async 
 	expect(after).toEqual(before);
 });
 
+test('flips to the record behind a CD from just above its case', async ({ page }) => {
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?format=cd&crate=metal-hard-rock');
+	const frontRecord = page.locator('.record[tabindex="0"]');
+	await expect(frontRecord).toHaveAccessibleName('Aerosmith, Pump');
+	const frontCase = (await frontRecord.locator('[data-case]').boundingBox())!;
+	await page.mouse.click(frontCase.x + frontCase.width / 2, frontCase.y - 5);
+	await expect(frontRecord).not.toHaveAccessibleName('Aerosmith, Pump');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('flips records by wheel and by drag', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
 	await expect(frontRecord(page)).toHaveText('Alpha');
