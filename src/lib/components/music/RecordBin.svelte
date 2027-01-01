@@ -366,7 +366,7 @@
 		height: 0.9rem;
 		background:
 			linear-gradient(rgb(255 214 160 / 0.3), transparent 2px 45%, rgb(0 0 0 / 0.5)),
-			url('$lib/music/walnut.svg') #4a2d1a;
+			url('$lib/music/walnut.svg') #824725;
 		box-shadow: 0 -3px 10px rgb(0 0 0 / 0.6);
 	}
 
