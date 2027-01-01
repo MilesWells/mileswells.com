@@ -588,6 +588,35 @@ test('fits the screen without sideways scrolling', async ({ page }) => {
 	expect(overflow).toBe(0);
 });
 
+test.describe('at every width of the shelf', () => {
+	test.skip(({ viewport }) => viewport!.width < 640, 'the test sets its own window size');
+
+	for (const width of [700, 760, 1000, 1280]) {
+		test(`hides the bottom of each cover behind its crate front at ${width} pixels`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto('/sweet-tunes');
+			await expect(crateLinks(page).first()).toBeVisible();
+			const cratesWithCoverOutOfPlace = await crateLinks(page).evaluateAll((crates) =>
+				crates
+					.filter((crate) => {
+						const front = crate.querySelector('.front')!.getBoundingClientRect();
+						const [frontCoverBottom, ...otherCoverBottoms] = [
+							...crate.querySelectorAll('.cover')
+						].map((cover) => cover.getBoundingClientRect().bottom);
+						return (
+							frontCoverBottom <= front.top ||
+							Math.max(frontCoverBottom, ...otherCoverBottoms) > front.bottom
+						);
+					})
+					.map((crate) => crate.textContent)
+			);
+			expect(cratesWithCoverOutOfPlace).toEqual([]);
+		});
+	}
+});
+
 const openRecord = (page: Page) => page.getByRole('dialog');
 
 test.describe('an open record', () => {
