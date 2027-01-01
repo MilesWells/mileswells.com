@@ -4,7 +4,7 @@
 	import { fade, fly, type EasingFunction } from 'svelte/transition';
 	import { onNavigate } from '$app/navigation';
 	import { parseAddress } from '$lib/music/browse';
-	import type { Album, Format } from '$lib/music/collection';
+	import type { Album } from '$lib/music/collection';
 	import { CLOSE_UP_SIZES } from '$lib/music/covers';
 	import {
 		closeNoteToCrate,
@@ -22,11 +22,11 @@
 	} from '$lib/music/record-times';
 	import { loadTracklists } from '$lib/music/tracklists';
 	import Disc from './Disc.svelte';
+	import PressingLink from './PressingLink.svelte';
 	import Sleeve from './Sleeve.svelte';
 
 	let { album, onclose }: { album: Album; onclose: () => void } = $props();
 
-	const FORMAT_NAMES: Record<Format, string> = { vinyl: 'Vinyl', cd: 'CD' };
 	const CONTROLS_FADE_TIME = 400;
 	const TRACK_TIME = 50;
 	const LAST_STAGGERED_TRACK = 14;
@@ -144,12 +144,7 @@
 
 			<p class="styles">{album.styles.join(' · ')}</p>
 
-			<p class="copy">
-				<b>{FORMAT_NAMES[copy.format]}</b>
-				{copy.pressingYear ?? 'Year unknown'} · {copy.label}
-
-				<small>{copy.formatDetails}</small>
-			</p>
+			<PressingLink {copy} />
 		</div>
 
 		{#if copy.note}
@@ -328,49 +323,6 @@
 		margin: 0.3rem 0 0;
 		color: var(--color-cyan);
 		font-size: 0.9rem;
-	}
-
-	.copy {
-		position: relative;
-		margin: 1.1rem 0;
-		padding: 0.55rem 0.8rem 0.55rem 1.6rem;
-		border: 1px solid;
-		border-radius: 3px;
-		background: var(--dial-glass);
-		color: var(--cutout);
-		font-size: 0.92rem;
-		isolation: isolate;
-	}
-
-	.copy::after {
-		content: '';
-		position: absolute;
-		inset: -1px;
-		z-index: 1;
-		background:
-			radial-gradient(40% 130% at 25% 50%, var(--backlight-bright), transparent),
-			linear-gradient(
-				90deg,
-				var(--backlight-dimmest-for-text) calc(100% - 0.8rem),
-				var(--backlight-between-lamps)
-			);
-		mix-blend-mode: multiply;
-		pointer-events: none;
-	}
-
-	.copy::before {
-		content: '';
-		position: absolute;
-		inset: 0.7rem auto 0.7rem 0.7rem;
-		z-index: 2;
-		width: 2px;
-		background: var(--needle);
-	}
-
-	.copy small {
-		display: block;
-		margin-top: 0.1rem;
-		font-size: 0.8rem;
 	}
 
 	.note {
