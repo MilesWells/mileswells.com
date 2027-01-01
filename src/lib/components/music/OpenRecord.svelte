@@ -135,6 +135,12 @@
 
 	<div class="details">
 		<div
+			class="case"
+			in:fly|global={{ x: 40, delay: moveTime(100), duration: moveTime(450) }}
+			out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
+		></div>
+
+		<div
 			in:fly|global={{ x: 40, delay: moveTime(100), duration: moveTime(450) }}
 			out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
 		>
@@ -162,38 +168,38 @@
 			</p>
 		{/if}
 
-		{#if stage !== 'sleeve flies'}
-			{#await loadTracklists() then tracklists}
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div
-					class="tracks"
-					role="region"
-					aria-label="Tracklist"
-					tabindex="0"
-					out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
-				>
-					<ol role="list">
-						{#each tracklists[album.id] as { position, title, duration }, i (i)}
-							<li
-								in:fly|global={{
-									x: 24,
-									delay: moveTime(Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER),
-									duration: moveTime(TRACK_TIME)
-								}}
-							>
-								<span>{position}</span>
+		{#await loadTracklists() then tracklists}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div
+				class="tracks"
+				role="region"
+				aria-label="Tracklist"
+				tabindex="0"
+				out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
+			>
+				<ol role="list">
+					{#each tracklists[album.id] as { position, title, duration }, i (i)}
+						<li
+							in:fly|global={{
+								x: 24,
+								delay: moveTime(
+									SLEEVE_FLIGHT_TIME + Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER
+								),
+								duration: moveTime(TRACK_TIME)
+							}}
+						>
+							<span>{position}</span>
 
-								<div>
-									{#each title.split(AFTER_SLASH) as part, j (j)}{part}<wbr />{/each}
-								</div>
+							<div>
+								{#each title.split(AFTER_SLASH) as part, j (j)}{part}<wbr />{/each}
+							</div>
 
-								<time>{duration}</time>
-							</li>
-						{/each}
-					</ol>
-				</div>
-			{/await}
-		{/if}
+							<time>{duration}</time>
+						</li>
+					{/each}
+				</ol>
+			</div>
+		{/await}
 	</div>
 </dialog>
 
@@ -299,37 +305,64 @@
 	}
 
 	.details {
+		--wood: 1.1rem;
 		position: relative;
 		z-index: 2;
 		display: flex;
 		flex-direction: column;
-		height: 82dvh;
+		max-height: 82dvh;
+		padding: calc(var(--wood) + 1.1rem) calc(var(--wood) + 1.3rem);
+		color: var(--engraving);
+	}
+
+	.details :global(:focus-visible) {
+		outline-color: var(--focus-on-metal);
+	}
+
+	.case {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: 4px;
+		background: var(--walnut-case);
+		box-shadow: 0 14px 34px rgb(0 0 0 / 0.7);
+	}
+
+	.case::before {
+		content: '';
+		position: absolute;
+		inset: var(--wood);
+		border-radius: 2px;
+		background: var(--faceplate-metal);
+		box-shadow: var(--faceplate-edge);
 	}
 
 	h2 {
 		margin: 0;
-		font: 700 clamp(1.6rem, 3vw, 2.6rem) / 1.1 var(--font-display);
+		font: 700 clamp(1.5rem, 2.5vw, 2.2rem) / 1.1 var(--font-display);
+		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 		text-wrap: balance;
 	}
 
 	.artist {
 		margin: 0.5rem 0 0;
-		font-size: 1.1rem;
+		font: 400 1.45rem/1.2 var(--font-script);
 	}
 
 	.styles {
 		margin: 0.3rem 0 0;
-		color: var(--color-cyan);
 		font-size: 0.9rem;
 	}
 
 	.note {
-		align-self: start;
+		flex: none;
+		align-self: center;
 		max-width: 26rem;
-		margin: 0 0 1.1rem;
+		margin: 0 0 0.9rem;
 		padding: 0.6rem 1.2rem;
 		border-radius: 3px;
 		background: var(--color-amber);
+		box-shadow: 0 2px 5px rgb(0 0 0 / 0.45);
 		color: var(--color-space-950);
 		font: 700 1.7rem / 1.05 var(--font-note);
 		text-align: center;
@@ -341,9 +374,12 @@
 	}
 
 	.tracks {
+		--room-for-scrollbar: 1.1rem;
 		min-height: 0;
+		margin-right: calc(-1 * var(--room-for-scrollbar));
+		padding-right: var(--room-for-scrollbar);
 		overflow: hidden auto;
-		scrollbar-color: var(--color-cobalt) transparent;
+		scrollbar-color: #6d675c transparent;
 		scrollbar-width: thin;
 	}
 
@@ -358,17 +394,16 @@
 		display: flex;
 		gap: 0.8rem;
 		padding: 0.36rem 0;
-		border-top: 1px solid color-mix(in srgb, var(--color-azure) 18%, transparent);
+	}
+
+	ol li + li {
+		border-top: 2px solid rgb(29 25 18 / 0.65);
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85);
 	}
 
 	ol span {
 		flex: none;
 		min-width: 2.4rem;
-	}
-
-	ol span,
-	time {
-		opacity: 0.8;
 	}
 
 	time {
@@ -382,7 +417,7 @@
 		}
 
 		.details {
-			height: auto;
+			max-height: none;
 		}
 
 		.tracks {
@@ -405,7 +440,8 @@
 		}
 
 		.details {
-			height: auto;
+			--wood: 0.7rem;
+			max-height: none;
 		}
 
 		.tracks {

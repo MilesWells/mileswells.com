@@ -41,8 +41,12 @@
 	a {
 		position: relative;
 		display: block;
-		margin: 1.1rem 0;
+		flex: none;
+		margin: 0.9rem 0;
+		border: 2px solid var(--dial-glass-edge);
+		border-radius: 3px;
 		background: var(--dial-glass);
+		box-shadow: 0 1px 0 rgb(255 255 255 / 0.7);
 		color: var(--cutout);
 		text-decoration: none;
 		isolation: isolate;
