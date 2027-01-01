@@ -11,6 +11,37 @@
 	let label: HTMLElement;
 	let rim: HTMLElement;
 
+	function drawLetteringOnceSoZoomingNeverRedrawsIt(canvas: HTMLCanvasElement) {
+		const size = canvas.clientWidth * devicePixelRatio;
+		canvas.width = size;
+		canvas.height = size;
+		const style = getComputedStyle(canvas);
+		const nameFont = `${size * 0.11}px ${style.getPropertyValue('--font-logo')}`;
+		const speedFont = `${size * 0.12}px ${style.getPropertyValue('--font-script')}`;
+		const context = canvas.getContext('2d')!;
+
+		function drawLine(text: string, middle: number) {
+			const { fontBoundingBoxAscent, fontBoundingBoxDescent } = context.measureText(text);
+			const baseline = middle * size + (fontBoundingBoxAscent - fontBoundingBoxDescent) / 2;
+			context.fillText(text, size / 2, baseline);
+		}
+
+		function drawLettering() {
+			context.textAlign = 'center';
+			context.fillStyle = style.color;
+			context.font = speedFont;
+			drawLine('33⅓ RPM', 0.708);
+			context.font = nameFont;
+			context.shadowColor = 'rgb(255 255 255 / 0.6)';
+			context.shadowOffsetY = devicePixelRatio;
+			drawLine('Sweet', 0.216);
+			drawLine('Tunes', 0.348);
+		}
+		void Promise.allSettled([nameFont, speedFont].map((font) => document.fonts.load(font))).then(
+			drawLettering
+		);
+	}
+
 	export const getPieces = () => ({ stage, veil, tunnel, sky, glow, stars, disc, label, rim });
 </script>
 
@@ -25,9 +56,7 @@
 
 	<div class="disc" bind:this={disc}>
 		<div class="label" bind:this={label}>
-			<span class="name">Sweet Tunes</span>
-
-			<span class="speed">33⅓ RPM</span>
+			<canvas {@attach drawLetteringOnceSoZoomingNeverRedrawsIt}></canvas>
 		</div>
 	</div>
 
@@ -142,7 +171,6 @@
 			inset 0 0 0 calc(var(--size) * 0.003) rgb(255 255 255 / 0.7),
 			0 0 0 calc(var(--size) * 0.006) #15100b;
 		color: var(--engraving);
-		text-align: center;
 	}
 
 	.label::after {
@@ -158,24 +186,6 @@
 			#a8a296 92%,
 			#4f493d
 		);
-	}
-
-	.name,
-	.speed {
-		position: absolute;
-		inset-inline: 0;
-	}
-
-	.name {
-		top: 15%;
-		padding-inline: 15%;
-		font: 400 calc(var(--size) * 0.11) / 1.2 var(--font-logo);
-		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-	}
-
-	.speed {
-		bottom: 22%;
-		font: 400 calc(var(--size) * 0.12) / 1.2 var(--font-script);
 	}
 
 	.rim {
