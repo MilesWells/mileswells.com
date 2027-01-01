@@ -226,27 +226,21 @@
 		--button-up-shadow:
 			inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 0 0 1px #4f493d, 0 3px 4px 1px rgb(0 0 0 / 0.55);
 		--button-down-shadow: inset 0 2px 4px rgb(0 0 0 / 0.65), 0 0 0 1px #4f493d;
+		--backlight-bright: #2b7df0;
+		--backlight-dimmest-for-text: #2472e6;
+		--backlight-dim: #0d63db;
+		--backlight-between-lamps: #1c3fa5;
 		--dial-light: radial-gradient(
 			closest-side,
-			#f2fbff,
-			var(--color-cyan) 40%,
-			var(--color-cobalt) 88%,
+			var(--backlight-bright),
+			var(--backlight-dim) 55%,
+			var(--backlight-between-lamps) 88%,
 			transparent
 		);
-		--dial-lamp: color-mix(in srgb, var(--color-azure) 42%, transparent);
-		--dial-glass:
-			linear-gradient(168deg, rgb(255 255 255 / 0.1), transparent 38%),
-			radial-gradient(30% 95% at 22% 62%, var(--dial-lamp), transparent),
-			radial-gradient(30% 95% at 50% 62%, var(--dial-lamp), transparent),
-			radial-gradient(30% 95% at 78% 62%, var(--dial-lamp), transparent),
-			linear-gradient(#050a1f, #0c2170 60%, #071443);
+		--dial-glass: #020204;
 		--dial-glass-edge: #0b0a08;
-		--dial-glass-shadow:
-			inset 0 2px 8px #000, inset 0 0 26px #000, 0 1px 0 rgb(255 255 255 / 0.7),
-			0 0 14px color-mix(in srgb, var(--color-cobalt) 45%, transparent);
-		--dial-text: color-mix(in srgb, var(--color-cyan), var(--color-ice));
-		--dial-text-glow:
-			0 0 2px var(--color-ice), 0 0 8px var(--color-cyan), 0 0 18px var(--color-azure);
+		--cutout: #fff;
+		--needle: #ff5b45;
 	}
 
 	:global(body:has(.sweet-tunes) .stars) {
