@@ -285,10 +285,12 @@
 	}
 
 	.disc[data-format='cd'] {
-		--way-out-of-sleeve: calc(51 / 78 * 100%);
-		top: 11%;
-		left: 62%;
-		width: 78%;
+		--disc-width: calc(12 / 14.2 * 100%);
+		--left-in-sleeve: calc((100% - var(--disc-width)) / 2);
+		--way-out-of-sleeve: 60%;
+		top: 2%;
+		left: calc(var(--left-in-sleeve) + var(--disc-width) * 0.6);
+		width: var(--disc-width);
 	}
 
 	.details {

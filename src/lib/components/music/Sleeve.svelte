@@ -28,7 +28,11 @@
 	});
 </script>
 
-<div class="sleeve" data-case={album.copy.format === 'vinyl' ? 'cardboard' : 'jewel'}>
+<div
+	class="sleeve"
+	data-case={album.copy.format === 'vinyl' ? 'cardboard' : 'jewel'}
+	data-is-close-up={isCloseUp}
+>
 	{#if hasCover(album)}
 		<img
 			src={toCoverUrl(album, 250)}
@@ -92,40 +96,72 @@
 	}
 
 	[data-case='jewel'] {
-		--spine: 8.5%;
-		--plastic-edge: 1.4%;
-		padding: var(--plastic-edge) var(--plastic-edge) var(--plastic-edge) var(--spine);
-		border-radius: 4px;
-		background: linear-gradient(100deg, #39414f, #1a1f29 30% 70%, #39414f);
-		outline: 1px solid rgb(207 232 255 / 0.35);
+		--cloudiness: 0.72;
+		--case-width: 14.2;
+		--case-height: 12.5;
+		--cover-size: 12;
+		--spine-width: 1.2;
+		--spine: calc(var(--spine-width) / var(--case-width) * 100%);
+		--side-edge: calc(
+			(var(--case-width) - var(--spine-width) - var(--cover-size)) / 2 / var(--case-width) * 100%
+		);
+		--top-edge: calc((var(--case-height) - var(--cover-size)) / 2 / var(--case-width) * 100%);
+		aspect-ratio: var(--case-width) / var(--case-height);
+		padding: var(--top-edge) var(--side-edge) var(--top-edge) calc(var(--spine) + var(--side-edge));
+		border-radius: 3px;
+		background:
+			linear-gradient(
+				168deg,
+				rgb(255 255 255 / 0.34),
+				rgb(255 255 255 / 0.05) 5% 21%,
+				rgb(255 255 255 / 0.22) 27%,
+				rgb(255 255 255 / 0.03) 36% 58%,
+				rgb(255 255 255 / 0.15) 66%,
+				rgb(255 255 255 / 0.04) 73% 88%,
+				rgb(255 255 255 / 0.26)
+			),
+			rgb(104 118 135 / var(--cloudiness));
+		outline: 1px solid rgb(225 236 248 / 0.4);
+		outline-offset: -1px;
+	}
+
+	[data-case='jewel'][data-is-close-up='true'] {
+		--cloudiness: 0.4;
+		backdrop-filter: blur(5px);
+	}
+
+	[data-case='jewel'] > :is(img, p) {
+		height: auto;
+		aspect-ratio: 1;
+		border-radius: 0;
+		box-shadow:
+			0 0 0 0.5px rgb(0 0 0 / 0.6),
+			0 0 0.5cqw 0.15cqw rgb(0 0 0 / 0.45);
 	}
 
 	[data-case='jewel']::before {
+		--ridges: 15;
 		content: '';
 		position: absolute;
 		inset: 0 auto 0 0;
-		width: calc(var(--spine) - 0.6%);
-		border-radius: inherit;
+		width: var(--spine);
+		border-radius: 3px 0 0 3px;
 		background:
-			linear-gradient(
-				90deg,
-				rgb(255 255 255 / 0.28),
-				transparent 14% 62%,
-				rgb(255 255 255 / 0.2) 74%,
-				rgb(0 0 0 / 0.7) 82%
-			),
-			repeating-linear-gradient(#08090c 0 1.1cqw, #2b2f38 1.5cqw 1.7cqw, #08090c 2.1cqw);
+			linear-gradient(rgb(255 255 255 / 0.12), transparent 12% 88%, rgb(0 0 0 / 0.5)) no-repeat,
+			linear-gradient(90deg, #050608 35%, #4b525f 52% 72%, #050608 90%) 0 0 /
+				calc(100% / var(--ridges)) 100%;
 	}
 
 	[data-case='jewel']::after {
 		content: '';
 		position: absolute;
-		inset: 0 0 0 var(--spine);
+		inset: 0;
+		border-radius: inherit;
 		background: linear-gradient(
 			115deg,
-			rgb(255 255 255 / 0.22),
-			transparent 28% 70%,
-			rgb(255 255 255 / 0.08)
+			rgb(255 255 255 / 0.16),
+			transparent 26% 72%,
+			rgb(255 255 255 / 0.07)
 		);
 	}
 </style>

@@ -62,9 +62,13 @@ function atVanishingPoint(node: Element): Keyframe {
 	return { transform: `translate(${x}px, ${y}px) scale(0.01)`, opacity: 0 };
 }
 
+const LEAST_OVERLAP_THAT_MAKES_A_LAZY_COVER_LOAD = 1;
+
 const isInView = (node: Element) => {
 	const { left, right, top, bottom } = node.getBoundingClientRect();
-	return bottom > 0 && right > 0 && top < innerHeight && left < innerWidth;
+	const overlapX = Math.min(right, innerWidth) - Math.max(left, 0);
+	const overlapY = Math.min(bottom, innerHeight) - Math.max(top, 0);
+	return Math.min(overlapX, overlapY) >= LEAST_OVERLAP_THAT_MAKES_A_LAZY_COVER_LOAD;
 };
 
 function findTravellers(sweetTunes: HTMLElement) {

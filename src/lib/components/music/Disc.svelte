@@ -72,29 +72,46 @@
 		mask: radial-gradient(circle, transparent 0 16.8%, #000 17%);
 	}
 
-	[data-format='cd'] {
-		background: conic-gradient(
-			#dfe7f2,
-			#a9c8f5,
-			#e9d6f7,
-			#c9f3e4,
-			#f7edc4,
-			#dfe7f2,
-			#9fb4d4,
-			#dfe7f2,
-			#a9c8f5,
-			#f3d7e6,
-			#dfe7f2
-		);
-		mask: radial-gradient(circle, transparent 0 7%, #000 7.4%);
+	[data-format='cd']::before {
+		background:
+			radial-gradient(
+				closest-side,
+				rgb(70 78 92 / 0.55) 34.6%,
+				transparent 35.2% 96.6%,
+				rgb(225 234 245 / 0.5) 97.2%
+			),
+			repeating-conic-gradient(
+				from 32deg,
+				#f4f6f9,
+				#c3c8d0 3%,
+				#b9a6c9 6%,
+				#9db4d6 8.5%,
+				#a3cdbd 11%,
+				#d8d3a4 13%,
+				#d3ae9e 15%,
+				#9a9fa9 19%,
+				#7f858f 27%,
+				#a4a9b2 36%,
+				#d0ab9f 39%,
+				#d6d2a6 41%,
+				#a2ccbe 43%,
+				#9cb3d6 45%,
+				#c5cad2 47.5%,
+				#f4f6f9 50%
+			);
+		mask: radial-gradient(closest-side, transparent 33%, #000 33.5%);
 	}
 
 	[data-format='cd']::after {
 		background: radial-gradient(
-			circle,
-			rgb(255 255 255 / 0.55) 0 17%,
-			rgb(120 140 170 / 0.5) 17.4% 18%,
-			transparent 18.4%
+			closest-side,
+			rgb(235 242 250 / 0.75) 13.4%,
+			rgb(190 205 225 / 0.22) 14.4% 23%,
+			rgb(235 242 250 / 0.65) 23.8% 24.6%,
+			rgb(190 205 225 / 0.3) 25.4% 32.1%,
+			rgb(235 242 250 / 0.6) 32.8% 33.3%,
+			transparent 33.7%
 		);
+		mask: radial-gradient(closest-side, transparent 12.2%, #000 12.8%);
 	}
 </style>

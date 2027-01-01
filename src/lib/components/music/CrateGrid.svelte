@@ -94,6 +94,7 @@
 	}
 
 	.sleeve {
+		align-content: end;
 		height: 100%;
 		transform-origin: bottom;
 	}

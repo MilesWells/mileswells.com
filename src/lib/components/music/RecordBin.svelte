@@ -311,7 +311,6 @@
 		grid-area: 1 / 1;
 		width: var(--record);
 		margin-bottom: 26px;
-		aspect-ratio: 1;
 		cursor: inherit;
 		transform-origin: 50% 100%;
 		will-change: transform;
