@@ -572,6 +572,25 @@ test('draws the spine of a CD as wide for its size on the shelf as in its crate'
 	expect(spineInCrate).toBeCloseTo(spineOnShelf, 2);
 });
 
+test('borders the cover of a CD evenly with plastic', async ({ page }) => {
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?format=cd&crate=prog');
+	const borders = await page
+		.locator('.record[tabindex="0"] [data-case="jewel"]')
+		.evaluate((jewelCase) => {
+			const plastic = jewelCase.getBoundingClientRect();
+			const cover = jewelCase.querySelector('img, p')!.getBoundingClientRect();
+			const spine = parseFloat(getComputedStyle(jewelCase, '::before').width);
+			return {
+				top: cover.top - plastic.top,
+				right: plastic.right - cover.right,
+				bottom: plastic.bottom - cover.bottom,
+				left: cover.left - plastic.left - spine
+			};
+		});
+	expect(borders.top).toBeGreaterThan(2);
+	for (const border of Object.values(borders)) expect(border).toBeCloseTo(borders.top, 0);
+});
+
 test('shows only the records with a note', async ({ page }) => {
 	await page.goto('/sweet-tunes');
 	await page.getByRole('link', { name: 'Notes' }).click();
@@ -679,8 +698,9 @@ test.describe('an open record', () => {
 							const look = () => {
 								const dialog = document.querySelector('dialog');
 								const sleeve = dialog?.querySelector('.object > .sleeve');
-								if (!dialog || !sleeve) return requestAnimationFrame(look);
-								const discs = dialog.querySelectorAll('.object > .disc');
+								const cover = sleeve?.querySelector('img');
+								if (!dialog || !sleeve || !cover) return requestAnimationFrame(look);
+								const discs = dialog.querySelectorAll('.object .disc');
 								const [disc] = discs;
 								const isDiscShown = disc && getComputedStyle(disc).opacity !== '0';
 								if (isDone === 'disc shows' ? !isDiscShown : dialog.open)
@@ -688,7 +708,7 @@ test.describe('an open record', () => {
 								const readOffsetAt = (time: number) => {
 									if (!disc) return 0;
 									for (const slide of disc.getAnimations()) slide.currentTime = time;
-									return Math.abs(centerOf(disc) - centerOf(sleeve));
+									return Math.abs(centerOf(disc) - centerOf(cover));
 								};
 								resolve({
 									discs: discs.length,
@@ -711,7 +731,7 @@ test.describe('an open record', () => {
 			await expect(openRecord(page).getByRole('region', { name: 'Tracklist' })).toHaveCount(0);
 			const start = await discShows;
 			expect(start.sleeveMoves).toBe(false);
-			expect(start.offset).toBeLessThan(8);
+			expect(start.offset, 'the cover hides the disc').toBeLessThan(1);
 			expect(start.offsetSoonAfter, 'the disc is in sight at once').toBeGreaterThan(20);
 			expect(start.tracks).toBeGreaterThan(0);
 			const dialogCloses = watchUntil('dialog closes');

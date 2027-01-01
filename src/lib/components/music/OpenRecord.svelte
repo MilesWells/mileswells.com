@@ -99,22 +99,23 @@
 	>
 
 	<div class="object">
-		{#if stage === 'disc is out'}
-			<div
-				class="disc"
-				data-format={copy.format}
-				in:slideDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
-				out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
-				onoutroend={() => reportDiscInSleeve?.()}
-			>
+		<div class="disc-in-sight" data-format={copy.format}>
+			{#if stage === 'disc is out'}
 				<div
-					in:rollDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
-					out:rollDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
+					class="disc"
+					in:slideDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
+					out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
+					onoutroend={() => reportDiscInSleeve?.()}
 				>
-					<Disc {album} format={copy.format} />
+					<div
+						in:rollDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
+						out:rollDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
+					>
+						<Disc {album} format={copy.format} />
+					</div>
 				</div>
-			</div>
-		{/if}
+			{/if}
+		</div>
 
 		<div
 			class="sleeve"
@@ -277,6 +278,11 @@
 		position: relative;
 	}
 
+	.disc-in-sight {
+		position: absolute;
+		inset: 0;
+	}
+
 	.disc {
 		--way-out-of-sleeve: calc(50 / 96 * 100%);
 		position: absolute;
@@ -287,13 +293,16 @@
 		overflow-clip-margin: 3.25rem;
 	}
 
-	.disc[data-format='cd'] {
-		--disc-width: calc(12 / 14.2 * 100%);
-		--left-in-sleeve: calc((100% - var(--disc-width)) / 2);
-		--way-out-of-sleeve: 60%;
-		top: 2%;
-		left: calc(var(--left-in-sleeve) + var(--disc-width) * 0.6);
-		width: var(--disc-width);
+	.disc-in-sight[data-format='cd'] {
+		--cover-width: calc(12 / 13.7 * 100%);
+		--cover-left: calc(1.45 / 13.7 * 100%);
+		clip-path: inset(-100vmax -100vmax -100vmax calc(var(--cover-left) + var(--cover-width)));
+	}
+
+	.disc-in-sight[data-format='cd'] .disc {
+		--way-out-of-sleeve: 52%;
+		left: calc(var(--cover-left) + var(--cover-width) * 0.52);
+		width: var(--cover-width);
 	}
 
 	.details {
