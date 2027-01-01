@@ -231,13 +231,20 @@
 			var(--color-cobalt) 88%,
 			transparent
 		);
+		--dial-lamp: color-mix(in srgb, var(--color-azure) 42%, transparent);
 		--dial-glass:
 			linear-gradient(168deg, rgb(255 255 255 / 0.1), transparent 38%),
-			linear-gradient(#04060d, #071130);
+			radial-gradient(30% 95% at 22% 62%, var(--dial-lamp), transparent),
+			radial-gradient(30% 95% at 50% 62%, var(--dial-lamp), transparent),
+			radial-gradient(30% 95% at 78% 62%, var(--dial-lamp), transparent),
+			linear-gradient(#050a1f, #0c2170 60%, #071443);
 		--dial-glass-edge: #0b0a08;
 		--dial-glass-shadow:
-			inset 0 2px 8px #000, inset 0 0 18px rgb(47 91 234 / 0.35), 0 1px 0 rgb(255 255 255 / 0.7);
-		--dial-text-glow: 0 0 9px var(--color-azure);
+			inset 0 2px 8px #000, inset 0 0 26px #000, 0 1px 0 rgb(255 255 255 / 0.7),
+			0 0 14px color-mix(in srgb, var(--color-cobalt) 45%, transparent);
+		--dial-text: color-mix(in srgb, var(--color-cyan), var(--color-ice));
+		--dial-text-glow:
+			0 0 2px var(--color-ice), 0 0 8px var(--color-cyan), 0 0 18px var(--color-azure);
 	}
 
 	:global(body:has(.sweet-tunes) .stars) {

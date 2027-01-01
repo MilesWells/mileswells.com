@@ -161,7 +161,7 @@
 		border-radius: 3px;
 		background: var(--dial-glass);
 		box-shadow: var(--dial-glass-shadow);
-		color: var(--color-azure);
+		color: var(--dial-text);
 		cursor: text;
 	}
 
@@ -213,7 +213,7 @@
 					transparent var(--tick-end) calc(var(--tick-start) + var(--megahertz) / 5)
 				)
 				bottom / 100% 40% no-repeat;
-		filter: drop-shadow(0 0 4px var(--color-azure));
+		filter: drop-shadow(0 0 4px var(--color-cyan));
 	}
 
 	@media (resolution < 1dppx) {
@@ -236,19 +236,22 @@
 
 	input {
 		flex: 1;
+		--room-for-glow: 0.6rem;
 		min-width: 0;
-		padding: 0.6rem 0;
+		margin-left: calc(-1 * var(--room-for-glow));
+		padding: 0;
 		border: 0;
 		outline: none;
 		background: none;
 		color: var(--color-ice);
-		font: 400 0.85rem/1.5 var(--font-dial-text);
+		font: 400 0.85rem/2.9 var(--font-dial-text);
+		text-indent: var(--room-for-glow);
 		text-overflow: ellipsis;
 		text-shadow: var(--dial-text-glow);
 	}
 
 	input::placeholder {
-		color: var(--color-azure);
+		color: var(--dial-text);
 		opacity: 1;
 	}
 
