@@ -4,9 +4,9 @@
 	import { resolve } from '$app/paths';
 	import { GROUPINGS, toPath, type Address, type Grouping } from '$lib/music/browse';
 	import SearchIcon from '../icons/SearchIcon.svelte';
-	import Choice from './Choice.svelte';
 	import MotionSwitch from './MotionSwitch.svelte';
 	import NotesSwitch from './NotesSwitch.svelte';
+	import SelectorKnob from './SelectorKnob.svelte';
 	import TunerScale from './TunerScale.svelte';
 
 	let { address, hasOpenCrate }: { address: Address; hasOpenCrate: boolean } = $props();
@@ -87,7 +87,7 @@
 			<TunerScale />
 		</label>
 
-		<Choice
+		<SelectorKnob
 			label="Group by"
 			options={GROUPINGS.map((grouping) => ({
 				name: GROUPING_NAMES[grouping],
@@ -96,7 +96,7 @@
 			}))}
 		/>
 
-		<Choice
+		<SelectorKnob
 			label="Format"
 			options={FORMATS.map(({ name, format }) => ({
 				name,
@@ -108,7 +108,7 @@
 		<NotesSwitch href={linkTo({ hasNote: !address.hasNote })} isOn={address.hasNote} />
 
 		<div class="crate-controls" inert={!hasOpenCrate}>
-			<Choice
+			<SelectorKnob
 				label="Layout"
 				options={LAYOUTS.map(({ name, layout }) => ({
 					name,

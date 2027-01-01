@@ -241,6 +241,18 @@ test.describe('on a short window', () => {
 	});
 });
 
+test('turns a knob one step for each click, and back to the start from the end', async ({
+	page
+}) => {
+	await openPageAndWaitForItsScript(page, '/sweet-tunes');
+	const groupings = page.getByRole('list', { name: 'Group by' });
+	const knob = page.locator('.selector').filter({ has: groupings }).locator('.knob');
+	for (const grouping of ['Artist', 'Decade', 'Genre']) {
+		await knob.click();
+		await expect(groupings.locator('[aria-current]')).toHaveText(grouping);
+	}
+});
+
 test('keeps the front record when a filter removes others', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
 	const rush = albums.filter((album) => album.artist === 'Rush');
