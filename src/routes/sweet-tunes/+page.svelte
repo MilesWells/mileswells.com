@@ -203,7 +203,7 @@
 		src: url('@fontsource/michroma/files/michroma-latin-400-normal.woff2') format('woff2');
 	}
 
-	:global(:root:has(.sweet-tunes)) {
+	:global(:root:has(.sweet-tunes, [data-record-jump])) {
 		--font-note: 'Caveat Variable', cursive;
 		--crate-board: linear-gradient(#1b2c63, #0c1738);
 		--font-logo: 'Diplomata', var(--font-display);
