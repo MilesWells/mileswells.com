@@ -203,9 +203,23 @@
 		src: url('@fontsource/michroma/files/michroma-latin-400-normal.woff2') format('woff2');
 	}
 
+	@property --crate-front-ratio {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0.41;
+	}
+
+	@property --crate-depth-ratio {
+		syntax: '<number>';
+		inherits: true;
+		initial-value: 0.37;
+	}
+
 	:global(:root:has(.sweet-tunes, [data-record-jump])) {
 		--font-note: 'Caveat Variable', cursive;
-		--crate-board: linear-gradient(#1b2c63, #0c1738);
+		--pine: url('$lib/music/pine.svg') #c08a4c;
+		--crate-dark: #0a0705;
+		--tape: #ece0bd;
 		--font-logo: 'Diplomata', var(--font-display);
 		--font-script: 'Playball', cursive;
 		--font-dial-numbers: 'Six Caps', var(--font-display);

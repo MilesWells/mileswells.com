@@ -156,6 +156,79 @@ for (const { change, linkName, moved } of [
 	});
 }
 
+for (const { change, url, linkName } of [
+	{ change: 'opens', url: '/sweet-tunes', linkName: /^Alternative & Indie/ },
+	{
+		change: 'goes back to the shelf',
+		url: '/sweet-tunes?crate=alternative-indie',
+		linkName: 'All Crates'
+	}
+]) {
+	test(`keeps a crate and its front record together while it ${change}`, async ({ page }) => {
+		await openPageAndWaitForItsScript(page, url);
+		await page.evaluate(() =>
+			Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
+		);
+		const cratesOnTheWay = page.evaluate(() => {
+			const findPart = (piece: string) =>
+				document.querySelector(`main [data-piece="${piece}"]:not([inert] *)`)!;
+			const measureCrate = () => {
+				const front = findPart('crate alternative-indie').getBoundingClientRect();
+				const walls = findPart('walls alternative-indie').getBoundingClientRect();
+				const record = findPart(
+					'album 4-non-blondes-bigger-better-faster-more'
+				).getBoundingClientRect();
+				const toCrateWidths = (pixels: number) => pixels / front.width;
+				return {
+					width: front.width,
+					frontHeight: toCrateWidths(front.height),
+					wallsOffCenter: toCrateWidths(walls.left - front.left),
+					wallsOffFloor: toCrateWidths(walls.bottom - front.bottom),
+					wallsTooWide: toCrateWidths(walls.width - front.width),
+					recordOffCenter: toCrateWidths(
+						record.left + record.width / 2 - front.left - front.width / 2
+					),
+					recordAboveFloor: toCrateWidths(front.bottom - record.bottom)
+				};
+			};
+			const oldFront = findPart('crate alternative-indie');
+			let before = measureCrate();
+			return new Promise<{ before: typeof before; onTheWay: (typeof before)[] }>((resolve) => {
+				requestAnimationFrame(function look() {
+					if (findPart('crate alternative-indie') === oldFront) {
+						before = measureCrate();
+						return requestAnimationFrame(look);
+					}
+					const moves = document
+						.getAnimations()
+						.filter(({ effect }) => effect!.getComputedTiming().iterations !== Infinity);
+					for (const move of moves) move.pause();
+					const onTheWay = [];
+					for (let time = 0; time < 950; time += 50) {
+						for (const move of moves) move.currentTime = time;
+						onTheWay.push(measureCrate());
+					}
+					resolve({ before, onTheWay });
+				});
+			});
+		});
+		await page.getByRole('main').getByRole('link', { name: linkName }).click();
+		const { before, onTheWay } = await cratesOnTheWay;
+		expect(onTheWay[0].width).toBeCloseTo(before.width, 0);
+		expect(onTheWay[0].frontHeight).toBeCloseTo(before.frontHeight, 2);
+		expect(onTheWay[0].recordAboveFloor).toBeCloseTo(before.recordAboveFloor, 1);
+		expect(onTheWay.at(-1)!.width).not.toBeCloseTo(before.width, 0);
+		for (const crate of onTheWay) {
+			expect(crate.wallsOffCenter).toBeCloseTo(0, 2);
+			expect(crate.wallsOffFloor).toBeCloseTo(0, 2);
+			expect(crate.wallsTooWide).toBeCloseTo(0, 2);
+			expect(Math.abs(crate.recordOffCenter)).toBeLessThan(0.02);
+			expect(crate.recordAboveFloor).toBeGreaterThan(0);
+			expect(crate.recordAboveFloor).toBeLessThan(crate.frontHeight);
+		}
+	});
+}
+
 test('keeps the same album in front of each crate as the shuffle starts', async ({ page }) => {
 	await openPageAndWaitForItsScript(page, '/sweet-tunes');
 	await expect(page.locator('main [data-piece^="album "]')).toHaveCount(albums.length);
@@ -477,7 +550,7 @@ test('starts the way back to the shelf with the front record as bright as in the
 	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
 	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
 	await expect(frontRecord(page)).toHaveText('2112');
-	await expect(page.locator('.record[tabindex="0"]')).toHaveCSS('filter', 'brightness(1)');
+	await expect(page.locator('.record[tabindex="0"]')).toHaveCSS('--shade', '0');
 	const shadeAtStart = page.evaluate(
 		() =>
 			new Promise<number>((resolve) => {

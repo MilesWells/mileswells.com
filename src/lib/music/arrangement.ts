@@ -11,6 +11,8 @@ const DROP_DELAY_SO_ROOM_IS_MADE_FIRST = 200;
 const ABOVE_THE_CRATE = '0 -45%';
 const SOLID_FROM_CRATE_TO = 0.4;
 
+type CrateShape = { '--crate-front-ratio': string; '--crate-depth-ratio': string };
+
 type Place = {
 	element: HTMLElement;
 	parent: HTMLElement;
@@ -22,6 +24,7 @@ type Place = {
 	isHidden: boolean;
 	layer: string;
 	shade: number;
+	crateShape: CrateShape | null;
 };
 
 export type Arrangement = Map<string, Place>;
@@ -36,7 +39,8 @@ function readPlaces(main: HTMLElement, selector: string): Arrangement {
 	return new Map(
 		Array.from(pieces, (element) => {
 			const { left, top, width, height } = element.getBoundingClientRect();
-			const { opacity, visibility, zIndex: layer } = getComputedStyle(element);
+			const style = getComputedStyle(element);
+			const { opacity, visibility, zIndex: layer } = style;
 			return [
 				element.dataset.piece!,
 				{
@@ -49,18 +53,24 @@ function readPlaces(main: HTMLElement, selector: string): Arrangement {
 					opacity: Number(opacity),
 					isHidden: visibility === 'hidden',
 					layer,
-					shade: readShade(element)
+					shade: readShade(element),
+					crateShape: isCratePart(element) ? readCrateShape(style) : null
 				}
 			];
 		})
 	);
 }
 
+const isCratePart = (element: HTMLElement) => 'cratePart' in element.dataset;
+
+const readCrateShape = (style: CSSStyleDeclaration): CrateShape => ({
+	'--crate-front-ratio': style.getPropertyValue('--crate-front-ratio'),
+	'--crate-depth-ratio': style.getPropertyValue('--crate-depth-ratio')
+});
+
 function readShade(element: HTMLElement): number {
 	const overlay = getComputedStyle(element, '::after');
-	if (overlay.content !== 'none') return Number(overlay.opacity);
-	const [, brightness = '1'] = /brightness\((.+?)\)/.exec(getComputedStyle(element).filter) ?? [];
-	return 1 - Number(brightness);
+	return overlay.content === 'none' ? 0 : Number(overlay.opacity);
 }
 
 let moves: Animation[] = [];
@@ -84,16 +94,19 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 		const old = before.get(piece);
 		return { place, old, untransformed: old && findUntransformedPlace(place.element) };
 	});
+	const findTurn = createTurnFinder(starts.length);
 	moves = starts.flatMap(({ place, old, untransformed }, i) => {
+		const turn = findTurn(place.element, i);
 		if (!old || !untransformed) {
 			if (!isSeen(place)) return [];
-			return isOldViewLeaving ? fadeIn(place.element) : dropIn(place, i / starts.length);
+			if (isOldViewLeaving) return fadeInAfterMoves(place.element);
+			return isCratePart(place.element) ? fadeIn(place.element) : dropIn(place, i / starts.length);
 		}
 		if (isSamePlace(old, place) || isNeverSeen(old, place)) return [];
 		keepCoverInSight(old, place);
 		const timing: KeyframeAnimationOptions = {
 			duration: MOVE_TIME,
-			delay: (i / starts.length) * LONGEST_WAIT,
+			delay: turn * LONGEST_WAIT,
 			easing: 'cubic-bezier(0.5, 0, 0.15, 1)',
 			fill: 'backwards'
 		};
@@ -103,6 +116,7 @@ export function moveFrom(before: Arrangement, main: HTMLElement): void {
 					offset: 0,
 					transform: toTransform(old, untransformed),
 					opacity: old.opacity,
+					...old.crateShape,
 					...(old.isHidden || place.isHidden ? { visibility: 'visible' } : {})
 				}
 			],
@@ -136,7 +150,8 @@ function changeLayerOnTheWay(old: Place, place: Place, timing: KeyframeAnimation
 				delay: SHARED_WAIT_SO_NEIGHBORS_KEEP_THEIR_ORDER
 			})
 		);
-	if (wasInFront(old) && old.shade !== place.shade)
+	const isInNewView = old.element !== element;
+	if (old.shade !== place.shade && (isInNewView ? isSeen(old) : wasInFront(old)))
 		changes.push(
 			element.animate([{ offset: 0, opacity: old.shade }], { ...timing, pseudoElement: '::after' })
 		);
@@ -153,6 +168,16 @@ function keepCoverInSight(old: Place, place: Place) {
 		cover.sizes = oldCover.sizes;
 	}
 	cover.loading = 'eager';
+}
+
+function createTurnFinder(pieceCount: number) {
+	const turnOfGroup = new Map<Element, number>();
+	return (element: HTMLElement, place: number): number => {
+		const group = element.closest('[data-moves-as-one]') ?? element;
+		const turn = turnOfGroup.get(group) ?? place / pieceCount;
+		turnOfGroup.set(group, turn);
+		return turn;
+	};
 }
 
 type UntransformedPlace = Pick<Place, 'left' | 'top' | 'width' | 'height'>;
@@ -194,12 +219,10 @@ const isSeen = ({ left, top, width, height, opacity, isHidden }: Place) =>
 
 const isNeverSeen = (a: Place, b: Place) => !isSeen(a) && !isSeen(b);
 
-const fadeIn = (element: HTMLElement) =>
-	element.animate([{ offset: 0, opacity: 0 }], {
-		duration: FADE_TIME,
-		delay: MOVE_TIME * 0.6,
-		fill: 'backwards'
-	});
+const fadeIn = (element: HTMLElement, delay = 0) =>
+	element.animate([{ offset: 0, opacity: 0 }], { duration: FADE_TIME, delay, fill: 'backwards' });
+
+const fadeInAfterMoves = (element: HTMLElement) => fadeIn(element, MOVE_TIME * 0.6);
 
 const dropIn = ({ element, opacity }: Place, turn: number) =>
 	element.animate(
@@ -231,8 +254,7 @@ function putBackWhereItStood({ element, parent, ...place }: Place, main: HTMLEle
 }
 
 function leave({ element, opacity }: Place, turn: number) {
-	const isCrate = 'fadesWhenRemoved' in element.dataset;
-	const keyframes = isCrate
+	const keyframes = isCratePart(element)
 		? [{ offset: 1, opacity: 0 }]
 		: [
 				{ offset: SOLID_FROM_CRATE_TO, opacity },
@@ -240,7 +262,7 @@ function leave({ element, opacity }: Place, turn: number) {
 			];
 	element.animate(keyframes, {
 		duration: LIFT_TIME,
-		delay: turn * LONGEST_WAIT,
+		delay: isCratePart(element) ? 0 : turn * LONGEST_WAIT,
 		easing: 'ease-in',
 		fill: 'forwards'
 	}).onfinish = () => element.remove();
