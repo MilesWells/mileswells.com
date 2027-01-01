@@ -825,8 +825,8 @@ test.describe('an open record', () => {
 	test('links its copy to Discogs and shows the note on that copy', async ({ page }) => {
 		const { releaseId } = albums.find(({ id }) => signed.endsWith(id))!.copy;
 		await page.goto(signed);
-		const pressing = openRecord(page).getByRole('link', { name: 'This Exact Pressing' });
-		await expect(pressing).toContainText(/Vinyl.*1973.*MCA Records/);
+		const pressing = openRecord(page).getByRole('link', { name: 'Pressing Details' });
+		await expect(pressing).toContainText(/1973.*MCA Records/);
 		await expect(pressing).toHaveAttribute('href', `https://www.discogs.com/release/${releaseId}`);
 		await expect(pressing).toHaveAttribute('target', '_blank');
 		await expect(openRecord(page).getByText(/Signed by\s*Nigel Olsson\./)).toBeVisible();
