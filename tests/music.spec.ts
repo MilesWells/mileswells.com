@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { albums } from '../src/lib/music/albums.ts';
 import { findCrates, GROUPINGS, parseAddress, START, toPath } from '../src/lib/music/browse.ts';
+import type { Copy } from '../src/lib/music/collection.ts';
 import { toLabelLines } from '../src/lib/music/note.ts';
+import { compareBestCopyFirst } from '../scripts/music/best-copy.ts';
 import { expect, test } from './fixtures.ts';
 
 const crateLinks = (page: Page) => page.getByRole('list', { name: 'Crates' }).getByRole('link');
@@ -30,6 +32,25 @@ test.describe('crates', () => {
 		const crateNames = crates.map((crate) => crate.name);
 		expect(crateNames.indexOf('Elton John')).toBe(crateNames.indexOf('J') + 1);
 		expect(crates.at(-1)?.name).toBe('Various');
+	});
+
+	test('keep the copy with a note, then vinyl, then the oldest known pressing', () => {
+		const pressing = { releaseId: 1, formatDetails: '', label: '' };
+		const copies: Copy[] = [
+			{ ...pressing, format: 'cd', pressingYear: 1970 },
+			{ ...pressing, format: 'vinyl', pressingYear: null },
+			{ ...pressing, format: 'vinyl', pressingYear: 2015 },
+			{ ...pressing, format: 'vinyl', pressingYear: 1977 },
+			{ ...pressing, format: 'cd', pressingYear: 2003, note: 'Signed' }
+		];
+		const [noted, oldestVinyl, newerVinyl, vinylOfUnknownYear, cd] = copies.toReversed();
+		expect(copies.toSorted(compareBestCopyFirst)).toEqual([
+			noted,
+			oldestVinyl,
+			newerVinyl,
+			vinylOfUnknownYear,
+			cd
+		]);
 	});
 
 	for (const search of ['earth wind and fire', 'b52s', '1970s']) {
@@ -210,8 +231,8 @@ test('keeps the front record when a filter removes others', async ({ page }) => 
 	await page.goto('/sweet-tunes?crate=prog');
 	await page.getByRole('navigation').getByRole('button', { name: 'Rush' }).click();
 	await expect(frontRecord(page)).toHaveText('2112');
-	await page.getByRole('link', { name: 'CD', exact: true }).click();
-	await expect(page).toHaveURL('/sweet-tunes?crate=prog&format=cd');
+	await page.getByRole('link', { name: 'Vinyl' }).click();
+	await expect(page).toHaveURL('/sweet-tunes?crate=prog&format=vinyl');
 	await expect(frontRecord(page)).toHaveText('2112');
 });
 
@@ -519,7 +540,7 @@ test('draws the spine of a CD as wide for its size on the shelf as in its crate'
 test('shows only the records with a note', async ({ page }) => {
 	await page.goto('/sweet-tunes');
 	await page.getByRole('link', { name: 'Notes' }).click();
-	const noted = albums.filter((album) => album.copies.some((copy) => copy.note));
+	const noted = albums.filter((album) => album.copy.note);
 	await expect(crateLinks(page)).toHaveCount(new Set(noted.map((album) => album.genreCrate)).size);
 });
 
@@ -537,7 +558,6 @@ const openRecord = (page: Page) => page.getByRole('dialog');
 test.describe('an open record', () => {
 	const inCrate = '/sweet-tunes?by=artist&crate=elton-john';
 	const signed = `${inCrate}&record=elton-john-goodbye-yellow-brick-road`;
-	const note = 'SignedbyNigelOlsson.';
 
 	test('opens from the crate with its tracks, and Back puts it away', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
@@ -699,34 +719,10 @@ test.describe('an open record', () => {
 		await expect(frontRecord(page)).toHaveText('Goodbye Yellow Brick Road');
 	});
 
-	test('shows a note only with the copy that carries it', async ({ page }) => {
+	test('shows its copy and the note on that copy', async ({ page }) => {
 		await page.goto(signed);
-		const noteText = openRecord(page).getByText(/Signed by\s*Nigel Olsson\./);
-		const copies = openRecord(page).getByRole('list', { name: 'Copies' }).getByRole('button');
-		await expect(noteText).toBeVisible();
-		await copies.nth(1).click();
-		await expect(noteText).toHaveCount(0);
-		await copies.nth(0).click();
-		await expect(noteText).toBeVisible();
-	});
-
-	test('sends the note back to the cover when the other copy is selected', async ({ page }) => {
-		await page.goto(signed);
-		await openRecord(page).getByRole('button', { name: 'Club' }).click();
-		const flightStart = page.evaluate(
-			(text) =>
-				new Promise<string>((resolve) => {
-					const look = () => {
-						const dialog = document.querySelector('dialog');
-						if (dialog && !dialog.open) resolve(dialog.textContent.replace(/\s+/g, ''));
-						else requestAnimationFrame(look);
-					};
-					look();
-				}).then((shown) => shown.includes(text)),
-			note
-		);
-		await page.keyboard.press('Escape');
-		expect(await flightStart).toBe(true);
+		await expect(openRecord(page).getByText(/Vinyl\s*1973 · MCA Records/)).toBeVisible();
+		await expect(openRecord(page).getByText(/Signed by\s*Nigel Olsson\./)).toBeVisible();
 	});
 });
 

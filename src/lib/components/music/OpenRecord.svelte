@@ -32,14 +32,7 @@
 	const LAST_STAGGERED_TRACK = 14;
 	const TRACK_STAGGER = (DISC_OUT_TIME - TRACK_TIME) / LAST_STAGGERED_TRACK;
 
-	const notedCopyIndex = $derived(
-		Math.max(
-			0,
-			album.copies.findIndex((copy) => copy.note)
-		)
-	);
-	let copyIndex = $derived(notedCopyIndex);
-	const copy = $derived(album.copies[copyIndex]);
+	const { copy } = $derived(album);
 
 	type Stage = 'sleeve flies' | 'disc is out' | 'disc returns';
 	let stage = $state<Stage>('sleeve flies');
@@ -49,17 +42,11 @@
 	onNavigate(({ to }) => {
 		const isPutBack =
 			to?.route.id === '/sweet-tunes' && parseAddress(to.url.searchParams).albumId !== album.id;
-		if (!isPutBack) return;
-		const isDiscOut = stage === 'disc is out';
+		if (!isPutBack || stage !== 'disc is out') return;
 		const discInSleeve = new Promise<void>((resolve) => (reportDiscInSleeve = resolve));
-		flushSync(() => {
-			if (isDiscOut) stage = 'disc returns';
-			showNoteSoItCanFlyBack();
-		});
-		if (isDiscOut) return discInSleeve;
+		flushSync(() => (stage = 'disc returns'));
+		return discInSleeve;
 	});
-
-	const showNoteSoItCanFlyBack = () => (copyIndex = notedCopyIndex);
 
 	type DialogEvent = Event & { currentTarget: HTMLDialogElement };
 	const openEvenWhileStillClosing = (event: DialogEvent) => event.currentTarget.showModal();
@@ -72,12 +59,8 @@
 		duration
 	});
 
-	const isAnotherDiscOut = (disc: Element) =>
-		disc.parentElement!.querySelector(':scope > .disc') !== disc;
-
 	type Slide = { duration: number; easing: EasingFunction };
-	const slideDisc = (disc: Element, { duration, easing }: Slide) => ({
-		delay: moveTime(isAnotherDiscOut(disc) ? DISC_RETURN_TIME : 0),
+	const slideDisc = (_disc: Element, { duration, easing }: Slide) => ({
 		duration: moveTime(duration),
 		easing,
 		css: (t: number, u: number) =>
@@ -85,7 +68,7 @@
 	});
 
 	const rollDisc = (roll: Element, slide: Slide) => ({
-		...slideDisc(roll.parentElement!, slide),
+		...slideDisc(roll, slide),
 		css: (_t: number, u: number) => `transform: rotate(${-u * 200}deg)`
 	});
 </script>
@@ -116,22 +99,20 @@
 
 	<div class="object">
 		{#if stage === 'disc is out'}
-			{#key copyIndex}
+			<div
+				class="disc"
+				data-format={copy.format}
+				in:slideDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
+				out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
+				onoutroend={() => reportDiscInSleeve?.()}
+			>
 				<div
-					class="disc"
-					data-format={copy.format}
-					in:slideDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
-					out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
-					onoutroend={() => reportDiscInSleeve?.()}
+					in:rollDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
+					out:rollDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
 				>
-					<div
-						in:rollDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
-						out:rollDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
-					>
-						<Disc {album} format={copy.format} />
-					</div>
+					<Disc {album} format={copy.format} />
 				</div>
-			{/key}
+			</div>
 		{/if}
 
 		<div
@@ -161,18 +142,12 @@
 
 			<p class="styles">{album.styles.join(' · ')}</p>
 
-			<ul role="list" class="copies" aria-label="Copies">
-				{#each album.copies as { format, pressingYear, label, formatDetails }, i (i)}
-					<li>
-						<button type="button" aria-pressed={i === copyIndex} onclick={() => (copyIndex = i)}>
-							<b>{FORMAT_NAMES[format]}</b>
-							{pressingYear ?? 'Year unknown'} · {label}
+			<p class="copy">
+				<b>{FORMAT_NAMES[copy.format]}</b>
+				{copy.pressingYear ?? 'Year unknown'} · {copy.label}
 
-							<small>{formatDetails}</small>
-						</button>
-					</li>
-				{/each}
-			</ul>
+				<small>{copy.formatDetails}</small>
+			</p>
 		</div>
 
 		{#if copy.note}
@@ -341,49 +316,28 @@
 		font-size: 0.9rem;
 	}
 
-	.copies {
-		display: grid;
-		gap: 0.4rem;
-		margin: 1.1rem 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.copies button {
+	.copy {
 		position: relative;
-		width: 100%;
+		margin: 1.1rem 0;
 		padding: 0.55rem 0.8rem 0.55rem 1.6rem;
-		border: 1px solid color-mix(in srgb, var(--color-azure) 30%, transparent);
+		border: 1px solid var(--color-azure);
 		border-radius: 3px;
 		background: var(--dial-glass);
+		box-shadow: inset 0 0 22px rgb(47 91 234 / 0.6);
 		font-size: 0.92rem;
-		text-align: left;
+		text-shadow: var(--dial-text-glow);
 	}
 
-	.copies button::before {
+	.copy::before {
 		content: '';
 		position: absolute;
 		inset: 0.7rem auto 0.7rem 0.7rem;
 		width: 2px;
-		background: color-mix(in srgb, var(--color-azure) 35%, transparent);
-	}
-
-	.copies button:hover {
-		border-color: var(--color-azure);
-	}
-
-	.copies button[aria-pressed='true'] {
-		border-color: var(--color-azure);
-		box-shadow: inset 0 0 22px rgb(47 91 234 / 0.6);
-		text-shadow: var(--dial-text-glow);
-	}
-
-	.copies button[aria-pressed='true']::before {
 		background: #ff5b45;
 		box-shadow: 0 0 7px #ff5b45;
 	}
 
-	.copies small {
+	.copy small {
 		display: block;
 		margin-top: 0.1rem;
 		font-size: 0.8rem;

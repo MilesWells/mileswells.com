@@ -9,6 +9,7 @@ import {
 	type Track,
 	type Tracklists
 } from '../../src/lib/music/collection.ts';
+import { compareBestCopyFirst } from './best-copy.ts';
 import { CACHE_DIR_OUTSIDE_REPO, requestCount } from './cached-fetch.ts';
 import {
 	ARTISTS_BY_CRATE,
@@ -206,10 +207,13 @@ const tracklists: Tracklists = {};
 const problems: string[] = [];
 const usedNames = new Set<string>();
 
-for (const [workKey, copies] of rowsByWork) {
+for (const [workKey, rowsOfWork] of rowsByWork) {
+	const [{ row, copy }] = rowsOfWork
+		.map((row) => ({ row, copy: toCopy(row) }))
+		.toSorted((a, b) => compareBestCopyFirst(a.copy, b.copy));
 	const work = await fetchWork(workKey);
 	const artist = toFirstCreditedArtist(work);
-	const title = toTitleOfOwnedEdition(artist, copies[0]);
+	const title = toTitleOfOwnedEdition(artist, row);
 	const id = toId(artist, title);
 	const crateName = artist === 'Various' ? `Various: ${title}` : artist;
 	const genreCrate = crateByName.get(crateName);
@@ -224,12 +228,12 @@ for (const [workKey, copies] of rowsByWork) {
 		artist,
 		filingName: toFilingName(artist),
 		title,
-		originalYear: ORIGINAL_YEARS_BY_RELEASE_ID[Number(copies[0].release_id)] ?? (work.year || null),
+		originalYear: ORIGINAL_YEARS_BY_RELEASE_ID[copy.releaseId] ?? (work.year || null),
 		styles: work.styles ?? [],
 		genreCrate,
-		copies: copies.map(toCopy)
+		copy
 	});
-	tracklists[id] = await fetchTracksOfPressing(Number(copies[0].release_id), work);
+	tracklists[id] = await fetchTracksOfPressing(copy.releaseId, work);
 	if (tracklists[id].length === 0) problems.push(`${id} has no tracklist`);
 }
 
@@ -250,4 +254,4 @@ const tracklistLines = albums.map(
 await writeFile('src/lib/music/albums.json', `[${oneAlbumPerLine(albumLines)}]\n`);
 await writeFile('src/lib/music/tracklists.json', `{${oneAlbumPerLine(tracklistLines)}}\n`);
 
-console.log(`${albums.length} albums, ${rows.length} copies, ${requestCount} requests sent`);
+console.log(`${albums.length} albums from ${rows.length} copies, ${requestCount} requests sent`);

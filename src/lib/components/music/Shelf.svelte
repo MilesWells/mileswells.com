@@ -19,7 +19,7 @@
 
 	const toHowFarBack = (depth: number) => 1 - Math.exp(-depth / PACKING);
 
-	const hasNote = ({ copies }: Album) => copies.some((copy) => copy.note);
+	const hasNote = ({ copy }: Album) => Boolean(copy.note);
 
 	const isFullyCovered = (album: Album, depth: number) =>
 		depth >= RECORDS_NOT_FULLY_COVERED && !hasNote(album);

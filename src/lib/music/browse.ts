@@ -55,7 +55,7 @@ export function toPath(address: Address): '/sweet-tunes' | `/sweet-tunes?${strin
 }
 
 const VARIOUS = 'Various';
-const COPIES_FOR_OWN_CRATE = 5;
+const ALBUMS_FOR_OWN_CRATE = 5;
 
 const compareNames = (a: string, b: string) => a.localeCompare(b, 'en');
 
@@ -88,12 +88,12 @@ function groupByGenre(albums: Album[]): Crate[] {
 }
 
 function groupByArtist(albums: Album[]): Crate[] {
-	const copyCounts = new Map<string, number>();
-	for (const { artist, copies } of albums) {
-		copyCounts.set(artist, (copyCounts.get(artist) ?? 0) + copies.length);
+	const albumCounts = new Map<string, number>();
+	for (const { artist } of albums) {
+		albumCounts.set(artist, (albumCounts.get(artist) ?? 0) + 1);
 	}
 	const crateName = ({ artist, filingName }: Album) => {
-		if (artist === VARIOUS || copyCounts.get(artist)! >= COPIES_FOR_OWN_CRATE) return artist;
+		if (artist === VARIOUS || (albumCounts.get(artist) ?? 0) >= ALBUMS_FOR_OWN_CRATE) return artist;
 		const [initial] = filingName.normalize('NFKD').toUpperCase();
 		return /[A-Z]/.test(initial) ? initial : '0-9';
 	};
@@ -149,8 +149,8 @@ function matchesSearch(album: Album, search: string): boolean {
 }
 
 const matches = (album: Album, { format, hasNote, search }: Address) =>
-	(!format || album.copies.some((copy) => copy.format === format)) &&
-	(!hasNote || album.copies.some((copy) => copy.note)) &&
+	(!format || album.copy.format === format) &&
+	(!hasNote || album.copy.note) &&
 	matchesSearch(album, toSearchable(search));
 
 export function findCrates(albums: Album[], address: Address): Crate[] {
