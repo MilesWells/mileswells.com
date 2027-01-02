@@ -2,14 +2,16 @@
 	import { onDestroy } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { GROUPINGS, toPath, type Address, type Grouping } from '$lib/music/browse';
+	import { GROUPINGS, toPath, type Address, type Counts, type Grouping } from '$lib/music/browse';
 	import SearchIcon from '../icons/SearchIcon.svelte';
+	import CountReadout from './CountReadout.svelte';
 	import MotionSwitch from './MotionSwitch.svelte';
 	import NotesSwitch from './NotesSwitch.svelte';
 	import SelectorKnob from './SelectorKnob.svelte';
 	import TunerScale from './TunerScale.svelte';
 
-	let { address, hasOpenCrate }: { address: Address; hasOpenCrate: boolean } = $props();
+	type Props = { address: Address; counts: Counts; hasOpenCrate: boolean };
+	let { address, counts, hasOpenCrate }: Props = $props();
 
 	const GROUPING_NAMES: Record<Grouping, string> = {
 		genre: 'Genre',
@@ -85,6 +87,8 @@
 			/>
 
 			<TunerScale />
+
+			<CountReadout {counts} />
 		</label>
 
 		<SelectorKnob
@@ -184,7 +188,7 @@
 
 	input {
 		flex: 1;
-		min-width: min(17.5rem, 100% - 2rem);
+		min-width: min(17.5em, 100% - 2rem);
 		padding: 0;
 		border: 0;
 		outline: none;

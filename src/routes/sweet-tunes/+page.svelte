@@ -10,7 +10,6 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
-	import Breadcrumb from '$lib/components/music/Breadcrumb.svelte';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
 	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
 	import RecordBin from '$lib/components/music/RecordBin.svelte';
@@ -20,6 +19,7 @@
 	import { albums } from '$lib/music/albums';
 	import { moveFrom, readArrangement, type Arrangement } from '$lib/music/arrangement';
 	import {
+		countShown,
 		findCrates,
 		findOpenCrate,
 		parseAddress,
@@ -30,9 +30,7 @@
 	import { motion } from '$lib/music/motion.svelte';
 	import { loadTracklists } from '$lib/music/tracklists';
 
-	const artistCount = new Set(albums.map(({ artist }) => artist).filter((a) => a !== 'Various'))
-		.size;
-	const summary = `${albums.length} albums, ${artistCount} artists`;
+	const wholeCollection = countShown(findCrates(albums, START));
 
 	const PRERENDERED_ADDRESS = START;
 	let isHydrated = $state(false);
@@ -78,6 +76,7 @@
 
 	const address = $derived(isHydrated ? parseAddress(page.url.searchParams) : PRERENDERED_ADDRESS);
 	const crates = $derived(findCrates(albums, address));
+	const counts = $derived(countShown(crates));
 	const openCrate = $derived(findOpenCrate(crates, address));
 	const openAlbum = $derived(albums.find((album) => album.id === address.albumId));
 
@@ -113,7 +112,10 @@
 <svelte:head>
 	<title>Sweet Tunes — Miles Wells</title>
 
-	<meta name="description" content="The record collection of Miles Wells: {summary}." />
+	<meta
+		name="description"
+		content="The record collection of Miles Wells: {wholeCollection.albums} albums, {wholeCollection.artists} artists."
+	/>
 
 	<meta name="theme-color" content="#040816" />
 </svelte:head>
@@ -128,15 +130,19 @@
 >
 	<header>
 		<div class="faceplate">
-			<div class="title" data-has-open-crate={openCrate !== null}>
-				<Breadcrumb {address} {openCrate} />
+			<div class="title">
+				<a href={resolve('/')}>Miles Wells</a>
 
 				<h1>Sweet Tunes</h1>
 
-				<p>{summary}</p>
+				<p>
+					{counts.albums}
+					{counts.albums === 1 ? 'album' : 'albums'}, {counts.artists}
+					{counts.artists === 1 ? 'artist' : 'artists'}
+				</p>
 			</div>
 
-			<Toolbar {address} hasOpenCrate={openCrate !== null} />
+			<Toolbar {address} {counts} hasOpenCrate={openCrate !== null} />
 		</div>
 	</header>
 
@@ -290,6 +296,7 @@
 	}
 
 	.faceplate {
+		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.55rem;
@@ -305,23 +312,37 @@
 	}
 
 	.title {
+		position: absolute;
+		bottom: 0.45rem;
+		left: 50%;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-		gap: 0 1rem;
-		align-items: center;
+		justify-items: center;
+		translate: -50%;
 		font: 400 1.35rem/1.4 var(--font-script);
+		white-space: nowrap;
+	}
+
+	.title a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.title a:hover {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
 	}
 
 	h1 {
+		order: -1;
 		margin: 0;
-		font: 400 1.45rem/1.3 var(--font-logo);
+		font: 400 1.9rem/1.2 var(--font-logo);
 		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 	}
 
 	.title p {
+		display: none;
 		margin: 0;
 		text-align: right;
-		white-space: nowrap;
 	}
 
 	a {
@@ -358,6 +379,26 @@
 		}
 	}
 
+	@media (max-width: 1240px) {
+		.title {
+			position: static;
+			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			gap: 0 1rem;
+			align-items: center;
+			justify-items: stretch;
+			translate: none;
+		}
+
+		h1 {
+			order: 0;
+			font-size: 1.45rem;
+		}
+
+		.title p {
+			display: block;
+		}
+	}
+
 	@media (max-width: 900px) {
 		h1 {
 			font-size: 1.2rem;
@@ -386,19 +427,6 @@
 		h1 {
 			grid-area: 1 / 1 / 2 / 3;
 			justify-self: center;
-		}
-
-		.title[data-has-open-crate='true'] {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.title[data-has-open-crate='true'] h1 {
-			grid-area: auto;
-			order: -1;
-		}
-
-		.title[data-has-open-crate='true'] p {
-			display: none;
 		}
 	}
 </style>
