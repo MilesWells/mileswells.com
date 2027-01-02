@@ -11,6 +11,7 @@
 	import { page } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import CrateGrid from '$lib/components/music/CrateGrid.svelte';
+	import EmptyCrate from '$lib/components/music/EmptyCrate.svelte';
 	import OpenRecord from '$lib/components/music/OpenRecord.svelte';
 	import RecordBin from '$lib/components/music/RecordBin.svelte';
 	import Shelf from '$lib/components/music/Shelf.svelte';
@@ -158,9 +159,7 @@
 
 	<main bind:this={main}>
 		{#if crates.length === 0 || (address.crateId && !openCrate)}
-			<p class="empty">
-				No records match. <a href={resolve(toPath(START))}>Show the whole collection</a>
-			</p>
+			<EmptyCrate />
 		{:else if openCrate && address.layout === 'grid'}
 			<CrateGrid crate={openCrate} {address} />
 		{:else if openCrate}
@@ -359,10 +358,6 @@
 		text-align: right;
 	}
 
-	a {
-		color: var(--color-azure);
-	}
-
 	main {
 		position: relative;
 		isolation: isolate;
@@ -372,13 +367,6 @@
 
 	main :global([data-has-moved-on]) {
 		visibility: hidden !important;
-	}
-
-	.empty {
-		margin: 0;
-		padding: 4rem 1.5rem;
-		font-size: 1.1rem;
-		text-align: center;
 	}
 
 	@media (max-height: 600px) {

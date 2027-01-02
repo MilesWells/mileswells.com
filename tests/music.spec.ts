@@ -592,6 +592,15 @@ for (const { place, layout } of [
 	});
 }
 
+test('leads from a search without results to the whole collection', async ({ page }) => {
+	await page.goto('/sweet-tunes?format=cd&q=zzzz');
+	await expect(page.getByRole('main')).toContainText('No records match');
+	await page.getByRole('link', { name: 'Show the whole collection' }).click();
+	await expect(page).toHaveURL('/sweet-tunes');
+	await expect(crateLinks(page)).toHaveCount(genreCrates.length);
+	await expect(page.getByRole('searchbox')).toHaveValue('');
+});
+
 test('counts what the filters and the search leave', async ({ page }) => {
 	await page.goto('/sweet-tunes?format=cd&q=rush');
 	const found = findCrates(albums, { ...START, format: 'cd', search: 'rush' }).flatMap(
