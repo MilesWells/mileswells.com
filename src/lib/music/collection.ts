@@ -3,13 +3,14 @@ export const GENRE_CRATES = [
 	'Metal & Hard Rock',
 	'Prog',
 	'Folk & Country',
-	'Classic Rock',
 	'Blues & Southern',
+	'Arena Rock',
 	'Alternative & Indie',
 	'Jazz & Fusion',
 	'Soul, Funk & Hip-Hop',
 	'Electronic & Synth',
 	'Sixties & Psych',
+	'Latin',
 	'Soundtracks & Comedy'
 ] as const;
 
