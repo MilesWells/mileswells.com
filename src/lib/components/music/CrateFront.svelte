@@ -7,7 +7,7 @@
 <span class="front" data-piece="crate {crate.id}" data-crate-part>
 	<span class="boards"></span>
 
-	<span class="tape">
+	<span class="card">
 		<b>{crate.name}</b>
 
 		<small>{crate.albums.length} {crate.albums.length === 1 ? 'album' : 'albums'}</small>
@@ -27,95 +27,78 @@
 		pointer-events: none;
 	}
 
-	.boards,
-	.boards::before {
+	.boards {
 		position: absolute;
 		inset: 0;
+		background:
+			linear-gradient(rgb(255 220 170 / 0.4), transparent 2.5% 88%, rgb(0 0 0 / 0.5)),
+			var(--walnut) 0 0 / 300cqw;
 	}
 
-	.boards {
-		--slat: 22%;
-		--gap: 5%;
-		--slat-light: linear-gradient(rgb(255 255 255 / 0.28), transparent 12% 80%, rgb(0 0 0 / 0.35))
-			no-repeat;
-		background:
-			var(--slat-light) top / 100% var(--slat),
-			var(--slat-light) center / 100% calc(100% - 2 * (var(--slat) + var(--gap))),
-			var(--slat-light) bottom / 100% var(--slat),
-			var(--pine) 0 0 / 300cqw;
-		clip-path: polygon(
-			0 0,
-			100% 0,
-			100% var(--slat),
-			0 var(--slat),
-			0 calc(var(--slat) + var(--gap)),
-			100% calc(var(--slat) + var(--gap)),
-			100% calc(100% - var(--slat) - var(--gap)),
-			0 calc(100% - var(--slat) - var(--gap)),
-			0 calc(100% - var(--slat)),
-			100% calc(100% - var(--slat)),
-			100% 100%,
-			0 100%
-		);
+	.boards::before {
+		--shallow-front: 0.2;
+		--hole-height: calc((var(--crate-front-ratio) - var(--shallow-front)) * 30cqw);
+		content: '';
+		position: absolute;
+		inset: 3.7cqw 37% auto;
+		height: var(--hole-height);
+		border-radius: 99px;
+		background: var(--crate-dark);
+		box-shadow:
+			inset 0 1cqw 1.2cqw #000,
+			0 0.4cqw 0 rgb(255 225 180 / 0.35);
+		opacity: calc((var(--crate-front-ratio) - var(--shallow-front)) * 12);
 	}
 
 	.front::before {
-		--post: 8cqw;
-		--nail: radial-gradient(circle, #f1ece0, #77705f 40%, #2a1a0b 62%, transparent 70%) no-repeat;
-		--nail-size: 3.4cqw 3.4cqw;
-		--post-light: linear-gradient(
-				90deg,
-				rgb(255 255 255 / 0.2),
-				transparent 15% 75%,
-				rgb(0 0 0 / 0.4)
-			)
+		--joint: 7cqw;
+		--joint-shade: linear-gradient(90deg, rgb(0 0 0 / 0.15), transparent 70%, rgb(0 0 0 / 0.55))
 			no-repeat;
 		content: '';
 		position: absolute;
 		inset: 0;
 		z-index: 1;
 		background:
-			var(--nail) 2.3cqw 8% / var(--nail-size),
-			var(--nail) 2.3cqw 50% / var(--nail-size),
-			var(--nail) 2.3cqw 92% / var(--nail-size),
-			var(--nail) 94.3cqw 8% / var(--nail-size),
-			var(--nail) 94.3cqw 50% / var(--nail-size),
-			var(--nail) 94.3cqw 92% / var(--nail-size),
-			var(--post-light) left / var(--post) 100%,
-			var(--post-light) right / var(--post) 100%,
-			var(--pine) 0 0 / 300cqw;
+			var(--joint-shade) left / var(--joint) 100%,
+			linear-gradient(270deg, rgb(0 0 0 / 0.15), transparent 70%, rgb(0 0 0 / 0.55)) no-repeat
+				right / var(--joint) 100%,
+			repeating-linear-gradient(rgb(30 12 4 / 0.55) 0 12.5%, rgb(255 200 140 / 0.1) 12.5% 25%),
+			var(--walnut) 0 0 / 300cqw;
 		clip-path: polygon(
 			0 0,
-			var(--post) 0,
-			var(--post) 100%,
-			calc(100% - var(--post)) 100%,
-			calc(100% - var(--post)) 0,
+			var(--joint) 0,
+			var(--joint) 100%,
+			calc(100% - var(--joint)) 100%,
+			calc(100% - var(--joint)) 0,
 			100% 0,
 			100% 100%,
 			0 100%
 		);
 	}
 
-	.tape {
+	.card {
 		position: relative;
 		z-index: 2;
 		display: grid;
 		justify-items: center;
-		max-width: 82cqw;
-		padding: 0.4cqw 4cqw 0.8cqw;
-		background: linear-gradient(90deg, rgb(0 0 0 / 0.12), transparent 4% 96%, rgb(0 0 0 / 0.12))
-			var(--tape);
-		box-shadow: 0 0.4cqw 1cqw rgb(0 0 0 / 0.45);
+		max-width: 84cqw;
+		margin-top: calc((var(--crate-front-ratio) - 0.2) * 24cqw);
+		padding: 0.5cqw 3.6cqw 0.9cqw;
+		border: 1.1cqw solid;
+		border-image: var(--brass) 1;
+		background: var(--label-card);
+		box-shadow:
+			0 0.6cqw 1.2cqw rgb(0 0 0 / 0.6),
+			inset 0 0.5cqw 0.8cqw rgb(0 0 0 / 0.35);
 		color: var(--engraving);
 		white-space: nowrap;
-		rotate: -1deg;
 	}
 
 	b {
-		font: 700 9.2cqw/1 var(--font-note);
+		font: 700 8.6cqw/1 var(--font-note);
 	}
 
 	small {
-		font: 600 5.8cqw/1 var(--font-note);
+		font: 600 5.3cqw/1 var(--font-note);
 	}
 </style>
