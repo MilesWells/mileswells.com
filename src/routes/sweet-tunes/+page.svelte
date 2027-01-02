@@ -217,9 +217,10 @@
 
 	:global(:root:has(.sweet-tunes, [data-record-jump])) {
 		--font-note: 'Caveat Variable', cursive;
-		--pine: url('$lib/music/pine.svg') #c08a4c;
+		--walnut: url('$lib/music/walnut.svg') #824725;
 		--crate-dark: #0a0705;
-		--tape: #ece0bd;
+		--label-card: #efe5c8;
+		--brass: linear-gradient(160deg, #f6df9a, #a87a2c 35%, #f0d489 55%, #8a6020);
 		--font-logo: 'Diplomata', var(--font-display);
 		--font-script: 'Playball', cursive;
 		--font-dial-numbers: 'Six Caps', var(--font-display);
@@ -242,8 +243,7 @@
 		--plate-metal: url('$lib/music/brushed-metal.svg'), linear-gradient(#ece8de, #b9b3a6);
 		--walnut-case:
 			linear-gradient(rgb(255 214 160 / 0.22), transparent 0.6rem),
-			linear-gradient(transparent calc(100% - 0.8rem), rgb(0 0 0 / 0.4)),
-			url('$lib/music/walnut.svg') #824725;
+			linear-gradient(transparent calc(100% - 0.8rem), rgb(0 0 0 / 0.4)), var(--walnut);
 		--faceplate-metal:
 			url('$lib/music/brushed-metal.svg'),
 			linear-gradient(100deg, #bcb6a9, #e4e0d5 30%, #cbc6ba 55%, #e0dbd0 78%, #b7b1a4);

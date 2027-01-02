@@ -33,12 +33,12 @@
 	.walls > * {
 		--depth: calc(var(--crate-depth-ratio) * 100cqw);
 		--back-height: 14cqw;
-		--shade: rgb(0 0 0 / 0.55);
+		--shade: rgb(0 0 0 / 0.5);
 		position: absolute;
 		inset: 0;
 		background:
 			linear-gradient(var(--shade), var(--shade)),
-			var(--pine) 0 0 / 300cqw;
+			var(--walnut) 0 0 / 300cqw;
 	}
 
 	.walls > .floor {
