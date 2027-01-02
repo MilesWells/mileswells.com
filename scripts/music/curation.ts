@@ -233,6 +233,22 @@ export const ARTISTS_BY_CRATE: Record<GenreCrate, string[]> = {
 	]
 };
 
+export const FEATURED_ALBUM_ID_BY_CRATE: Record<GenreCrate, string> = {
+	'Pop & Soft Rock': 'elton-john-madman-across-the-water',
+	'Metal & Hard Rock': 'deep-purple-deep-purple-in-rock',
+	Prog: 'rush-power-windows',
+	'Folk & Country': 'bob-dylan-bob-dylan-at-budokan',
+	'Blues & Southern': 'atlanta-rhythm-section-champagne-jam',
+	'Arena Rock': 'foreigner-4',
+	'Alternative & Indie': 'zot-uranium',
+	'Jazz & Fusion': 'casiopea-mint-jams',
+	'Soul, Funk & Hip-Hop': 'gnarls-barkley-st-elsewhere',
+	'Electronic & Synth': 'lady-gaga-mayhem',
+	'Sixties & Psych': 'jefferson-airplane-surrealistic-pillow',
+	Latin: 'santana-supernatural',
+	'Soundtracks & Comedy': 'starbomb-starbomb-boom-rise-of-lyrics'
+};
+
 export const TITLES_BY_ARTIST_AND_DISCOGS_TITLE: Record<string, string> = {
 	'Led Zeppelin: Untitled': 'Led Zeppelin IV'
 };

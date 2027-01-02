@@ -8,6 +8,7 @@
 	import { moveTime } from '$lib/music/motion.svelte';
 	import CrateFront from './CrateFront.svelte';
 	import CrateWalls from './CrateWalls.svelte';
+	import FeaturedClip from './FeaturedClip.svelte';
 	import NoteTab from './NoteTab.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -56,6 +57,10 @@
 								>
 									{#if hasNote(album)}
 										<NoteTab />
+									{/if}
+
+									{#if album.id === crate.featuredAlbumId}
+										<FeaturedClip />
 									{/if}
 								</Sleeve>
 							</span>

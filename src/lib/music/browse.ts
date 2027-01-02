@@ -7,7 +7,13 @@ export type Layout = 'bin' | 'grid';
 
 export type Tab = { name: string; start: number; count: number };
 
-export type Crate = { id: string; name: string; albums: Album[]; tabs: Tab[] };
+export type Crate = {
+	id: string;
+	name: string;
+	albums: Album[];
+	tabs: Tab[];
+	featuredAlbumId: string | null;
+};
 
 export type Address = {
 	grouping: Grouping;
@@ -61,6 +67,7 @@ export const toAllCratesPath = (address: Address) =>
 
 const VARIOUS = 'Various';
 const YEAR_UNKNOWN = 'Year unknown';
+const FEATURED = 'Featured';
 const ALBUMS_FOR_OWN_CRATE = 5;
 const ALBUMS_FOR_OWN_TAB = 3;
 
@@ -123,6 +130,14 @@ const groupIntoCrates: Record<Grouping, (albums: Album[]) => AlbumsByName> = {
 const groupBehindLetterTabs = (albums: Album[]) =>
 	groupByArtistOrLetter(albums, ALBUMS_FOR_OWN_TAB);
 
+function groupBehindFeaturedAndLetterTabs(albums: Album[]): AlbumsByName {
+	const [featured, others] = [true, false].map((isFeatured) =>
+		albums.filter((album) => Boolean(album.isFeatured) === isFeatured)
+	);
+	const letterTabs = groupBehindLetterTabs(others);
+	return featured.length > 0 ? new Map([[FEATURED, featured], ...letterTabs]) : letterTabs;
+}
+
 const groupBehindArtistTabs = (albums: Album[]): AlbumsByName =>
 	Map.groupBy(albums.toSorted(byArtist), ({ artist }) => artist);
 
@@ -130,7 +145,7 @@ const groupBehindYearTabs = (albums: Album[]): AlbumsByName =>
 	Map.groupBy(albums.toSorted(byYear), ({ originalYear }) => String(originalYear ?? YEAR_UNKNOWN));
 
 const groupBehindCrateTabs = {
-	genre: groupBehindLetterTabs,
+	genre: groupBehindFeaturedAndLetterTabs,
 	artist: groupBehindArtistTabs,
 	decade: groupBehindYearTabs
 };
@@ -152,7 +167,13 @@ function toCrate(name: string, albumsByTab: AlbumsByName): Crate {
 		.normalize('NFKD')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-');
-	return { id, name, albums: [...albumsByTab.values()].flat(), tabs };
+	return {
+		id,
+		name,
+		albums: [...albumsByTab.values()].flat(),
+		tabs,
+		featuredAlbumId: albumsByTab.get(FEATURED)?.[0].id ?? null
+	};
 }
 
 const toSearchable = (text: string) =>
