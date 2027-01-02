@@ -8,6 +8,7 @@
 	import MotionSwitch from './MotionSwitch.svelte';
 	import NotesSwitch from './NotesSwitch.svelte';
 	import SelectorKnob from './SelectorKnob.svelte';
+	import SoundSwitch from './SoundSwitch.svelte';
 	import TunerScale from './TunerScale.svelte';
 
 	type Props = { address: Address; counts: Counts; hasOpenCrate: boolean };
@@ -124,6 +125,8 @@
 			/>
 		</div>
 	</search>
+
+	<SoundSwitch />
 
 	<MotionSwitch />
 </div>
@@ -245,6 +248,7 @@
 
 	@media (max-width: 900px) {
 		.toolbar {
+			--switch-side: 0.95rem;
 			column-gap: 0.4rem;
 		}
 
@@ -253,10 +257,30 @@
 		}
 	}
 
+	@media (420px <= width <= 800px) {
+		search::after {
+			content: '';
+			flex-basis: 100%;
+		}
+
+		.crate-controls,
+		.toolbar > :global(button) {
+			order: 1;
+		}
+	}
+
 	@media (max-width: 700px) {
 		.toolbar {
+			--switch-side: 1.3rem;
 			gap: 0.4rem 0.3rem;
 			font: 400 0.75rem/1.25 var(--font-sans);
+		}
+	}
+
+	@media (max-width: 374px) {
+		.toolbar {
+			--switch-side: 0.8rem;
+			column-gap: 0.1rem;
 		}
 	}
 </style>

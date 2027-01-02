@@ -1082,6 +1082,57 @@ test('splits a short note into label lines, and refuses a long one', ({ viewport
 	expect(toLabelLines('Found in a box that my uncle left behind')).toBeNull();
 });
 
+test('plays sounds only while the sound switch is on, and remembers it', async ({ page }) => {
+	await page.addInitScript(() => {
+		const played: number[] = [];
+		Object.assign(window, { played });
+		window.AudioBufferSourceNode = class extends AudioBufferSourceNode {
+			override start() {
+				played.push(this.buffer!.duration);
+				super.start();
+			}
+		};
+	});
+	const NAMES = { knob: 0.3, switch: 0.16, sleeve: 1.25, needle: 3.2 };
+	const findPlayed = async () => {
+		const seconds = await page.evaluate<number[]>('played');
+		return seconds.map(
+			(duration) =>
+				Object.entries(NAMES).find(([, length]) => Math.abs(length - duration) < 0.08)?.[0]
+		);
+	};
+	const loaded: string[] = [];
+	page.on('request', (request) => {
+		if (/\.(wav|mp3)$/.test(request.url())) loaded.push(request.url());
+	});
+	const soundSwitch = page.getByRole('switch', { name: 'Sound' });
+
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
+	await expect(soundSwitch).not.toBeChecked();
+	await page.getByRole('link', { name: 'Vinyl' }).click();
+	await expect(page).toHaveURL(/format=vinyl/);
+	expect(await findPlayed()).toEqual([]);
+	expect(loaded).toEqual([]);
+
+	await soundSwitch.click();
+	await expect.poll(findPlayed).toEqual(['switch']);
+	await page.getByRole('link', { name: 'All', exact: true }).click();
+	await expect.poll(findPlayed).toEqual(['switch', 'knob']);
+	await page.getByRole('link', { name: firstInProgLink }).click();
+	await expect.poll(findPlayed).toEqual(['switch', 'knob', 'sleeve', 'needle']);
+	await page.keyboard.press('Escape');
+	await expect.poll(findPlayed).toEqual(['switch', 'knob', 'sleeve', 'needle', 'sleeve']);
+
+	await page.reload();
+	await expect(soundSwitch).toBeChecked();
+	await page.getByRole('switch', { name: 'Motion' }).click();
+	await expect.poll(findPlayed).toEqual(['switch']);
+	await soundSwitch.click();
+	await page.getByRole('link', { name: 'Vinyl' }).click();
+	await expect(page).toHaveURL(/format=vinyl/);
+	expect(await findPlayed()).toEqual(['switch']);
+});
+
 test.describe('the motion switch', () => {
 	const spinning = (page: Page) =>
 		openRecord(page).evaluate((dialog) =>

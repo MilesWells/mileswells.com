@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
 	import { navigating } from '$app/state';
+	import { playSound } from '$lib/music/sound.svelte';
 
 	type Option = { name: string; href: string; isCurrent: boolean };
 
@@ -23,7 +24,9 @@
 		new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 	onNavigate(function startTurningBeforeTheCratesRender() {
-		if (pointsAt !== current) return nextPaint();
+		if (pointsAt === current) return;
+		void playSound('knob');
+		return nextPaint();
 	});
 </script>
 
