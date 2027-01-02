@@ -3,8 +3,14 @@ import { albums } from '../src/lib/music/albums.ts';
 import { findCrates, GROUPINGS, parseAddress, START, toPath } from '../src/lib/music/browse.ts';
 import type { Copy } from '../src/lib/music/collection.ts';
 import { toLabelLines } from '../src/lib/music/note.ts';
+import tracklists from '../src/lib/music/tracklists.json' with { type: 'json' };
 import { compareBestCopyFirst } from '../scripts/music/best-copy.ts';
 import { expect, test } from './fixtures.ts';
+
+const progAlbums = findCrates(albums, START).find(({ id }) => id === 'prog')!.albums;
+const [firstInProg, secondInProg] = progAlbums;
+const [firstTrackInProg] = new Map(Object.entries(tracklists)).get(firstInProg.id)!;
+const firstInProgLink = `${firstInProg.artist}, ${firstInProg.title}`;
 
 const crateLinks = (page: Page) => page.getByRole('list', { name: 'Crates' }).getByRole('link');
 
@@ -87,10 +93,10 @@ test('reaches the last album of a crate with the keyboard', async ({ page }) => 
 	await crateLinks(page).filter({ hasText: 'Prog' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL('/sweet-tunes?crate=prog');
-	await expect(page.getByRole('link', { name: 'Asia, Alpha' })).toBeFocused();
-	await expect(frontRecord(page)).toHaveText('Alpha');
+	await expect(page.getByRole('link', { name: firstInProgLink })).toBeFocused();
+	await expect(frontRecord(page)).toHaveText(firstInProg.title);
 	await page.keyboard.press('ArrowRight');
-	await expect(frontRecord(page)).toHaveText('Automatic Man');
+	await expect(frontRecord(page)).toHaveText(secondInProg.title);
 	await page.keyboard.press('End');
 	await expect(frontRecord(page)).toHaveText('Union');
 	await page.goBack();
@@ -275,12 +281,12 @@ test('flips to the record behind a CD from just above its case', async ({ page }
 
 test('flips records by wheel and by drag', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
-	await expect(frontRecord(page)).toHaveText('Alpha');
+	await expect(frontRecord(page)).toHaveText(firstInProg.title);
 	const stage = (await page.getByRole('region', { name: 'Prog' }).boundingBox())!;
 	const [x, y] = [stage.x + stage.width / 2, stage.y + stage.height / 3];
 	await page.mouse.move(x, y);
 	await page.mouse.wheel(0, 60);
-	await expect(frontRecord(page)).toHaveText('Automatic Man');
+	await expect(frontRecord(page)).toHaveText(secondInProg.title);
 	const pageOverflow = () =>
 		page.evaluate(() => {
 			const { scrollHeight, clientHeight } = document.documentElement;
@@ -291,7 +297,7 @@ test('flips records by wheel and by drag', async ({ page }) => {
 	expect(await pageOverflow(), 'a half-flipped record adds no empty page').toBe(0);
 	await page.mouse.move(x, y + 280, { steps: 5 });
 	await page.mouse.up();
-	await expect(frontRecord(page)).toHaveText('Six Degrees Of Inner Turbulence');
+	await expect(frontRecord(page)).toHaveText(progAlbums[5].title);
 	await page.keyboard.press('Enter');
 	await expect(openRecord(page)).toBeVisible();
 });
@@ -302,10 +308,12 @@ test.describe('on a short window', () => {
 
 	test('shows a useful part of the crate and the tracks', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
-		const record = page.getByRole('link', { name: 'Asia, Alpha' });
+		const record = page.getByRole('link', { name: firstInProgLink });
 		await record.click();
 		await expect(openRecord(page)).toBeVisible();
-		const track = openRecord(page).getByRole('listitem').filter({ hasText: "Don't Cry" });
+		const track = openRecord(page)
+			.getByRole('listitem')
+			.filter({ hasText: firstTrackInProg.title });
 		await track.scrollIntoViewIfNeeded();
 		await expect(track).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Escape');
@@ -341,7 +349,7 @@ test('keeps the front record when a filter removes others', async ({ page }) => 
 
 test('lifts a record out of its crate when a filter removes it', async ({ page }) => {
 	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
-	const removed = page.locator('main [data-piece="album asia-alpha"]');
+	const removed = page.locator(`main [data-piece="album ${firstInProg.id}"]`);
 	await expect(removed).toBeVisible();
 	const lift = removed.evaluate(
 		(record) =>
@@ -423,20 +431,20 @@ test.describe('on a high-density screen', () => {
 			const largest = watchLargestCovers(page);
 			await page.clock.install();
 			await openPageAndWaitForItsScript(page, `/sweet-tunes?crate=prog&layout=${layout}`);
-			await page.getByRole('link', { name: 'Asia, Alpha' }).hover();
+			await page.getByRole('link', { name: firstInProgLink }).hover();
 			await page.waitForTimeout(LONGER_THAN_FOCUS_RESTS);
 			expect(largest).toEqual([]);
 			const holdFocusTimer = async () =>
 				page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 			await holdFocusTimer();
 			await page.mouse.down();
-			await expect.poll(() => largest).toEqual(['asia-alpha']);
+			await expect.poll(() => largest).toEqual([firstInProg.id]);
 			await expect(openRecord(page)).toHaveCount(0);
 			await page.clock.resume();
 			await page.mouse.up();
 			await expect(openRecord(page).locator('img')).toHaveJSProperty('complete', true);
 			await page.waitForTimeout(LONGER_THAN_FOCUS_RESTS);
-			expect(largest).toEqual(['asia-alpha']);
+			expect(largest).toEqual([firstInProg.id]);
 		});
 	}
 
@@ -735,10 +743,12 @@ test.describe('an open record', () => {
 
 	test('opens from the crate with its tracks, and Back puts it away', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
-		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
-		await expect(openRecord(page)).toContainText('Asia · 1983');
+		await page.getByRole('link', { name: firstInProgLink }).click();
+		await expect(openRecord(page)).toContainText(
+			`${firstInProg.artist} · ${firstInProg.originalYear}`
+		);
 		await expect(
-			openRecord(page).getByRole('listitem').filter({ hasText: "Don't Cry" })
+			openRecord(page).getByRole('listitem').filter({ hasText: firstTrackInProg.title })
 		).toBeVisible();
 		await page.goBack();
 		await expect(openRecord(page)).toHaveCount(0);
@@ -765,7 +775,7 @@ test.describe('an open record', () => {
 	});
 
 	for (const { format, crate, name } of [
-		{ format: 'vinyl', crate: 'prog', name: 'Asia, Alpha' },
+		{ format: 'vinyl', crate: 'prog', name: firstInProgLink },
 		{ format: 'cd', crate: 'metal-hard-rock', name: 'Aerosmith, Pump' }
 	]) {
 		test(`slides a ${format} out of its resting sleeve, and back before it leaves`, async ({
@@ -874,7 +884,7 @@ test.describe('an open record', () => {
 
 	test('returns the focus to its crate after Escape', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
-		const record = page.getByRole('link', { name: 'Asia, Alpha' });
+		const record = page.getByRole('link', { name: firstInProgLink });
 		await record.press('Enter');
 		await expect(openRecord(page).getByRole('button', { name: 'Put it Back' })).toBeFocused();
 		await page.keyboard.press('Escape');
@@ -884,7 +894,7 @@ test.describe('an open record', () => {
 
 	test('opens again while it closes', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
-		const record = page.getByRole('link', { name: 'Asia, Alpha' });
+		const record = page.getByRole('link', { name: firstInProgLink });
 		await record.press('Enter');
 		const putBack = openRecord(page).getByRole('button', { name: 'Put it Back' });
 		await expect(putBack).toBeFocused();
@@ -899,7 +909,7 @@ test.describe('an open record', () => {
 	test('goes back one page after a double click', async ({ page }) => {
 		await page.goto('/sweet-tunes');
 		await crateLinks(page).filter({ hasText: 'Prog' }).click();
-		await page.getByRole('link', { name: 'Asia, Alpha' }).click();
+		await page.getByRole('link', { name: firstInProgLink }).click();
 		await openRecord(page).getByRole('button', { name: 'Put it Back' }).dblclick();
 		await expect(openRecord(page)).toHaveCount(0);
 		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
@@ -937,7 +947,7 @@ test.describe('the motion switch', () => {
 				.getAnimations({ subtree: true })
 				.some((animation) => animation.effect!.getComputedTiming().iterations === Infinity)
 		);
-	const alpha = '/sweet-tunes?crate=prog&record=asia-alpha';
+	const firstRecordInProg = `/sweet-tunes?crate=prog&record=${firstInProg.id}`;
 
 	for (const { setting, isOn } of [
 		{ setting: 'reduce', isOn: false },
@@ -945,13 +955,13 @@ test.describe('the motion switch', () => {
 	] as const) {
 		test(`starts from the "${setting}" setting and remembers a change`, async ({ page }) => {
 			await page.emulateMedia({ reducedMotion: setting });
-			await page.goto(alpha);
+			await page.goto(firstRecordInProg);
 			await expect.poll(() => spinning(page)).toBe(isOn);
 			await page.keyboard.press('Escape');
 			const motionSwitch = page.getByRole('switch', { name: 'Motion' });
 			await expect(motionSwitch).toBeChecked({ checked: isOn });
 			await motionSwitch.click();
-			await page.goto(alpha);
+			await page.goto(firstRecordInProg);
 			await expect.poll(() => spinning(page)).toBe(!isOn);
 		});
 	}
