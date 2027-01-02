@@ -268,6 +268,10 @@
 		--dial-glass-edge: #0b0a08;
 		--cutout: #fff;
 		--needle: #ff5b45;
+		--lamp-off: radial-gradient(circle at 35% 30%, #7a4a3c, #2a120c 70%);
+		--lamp-on: radial-gradient(circle at 40% 35%, #fff1d0, #ff8a3c 45%, #e8401c);
+		--lamp-rim: 0 0 0 1.5px #3a342a, 0 0 0 2.5px rgb(255 255 255 / 0.5);
+		--lamp-glow: 0 0 8px 3px rgb(255 96 32 / 0.65);
 	}
 
 	:global(body:has(.sweet-tunes) .stars) {
@@ -335,7 +339,7 @@
 	h1 {
 		order: -1;
 		margin: 0;
-		font: 400 1.9rem/1.2 var(--font-logo);
+		font: 400 clamp(1.6rem, 2.1vw, 1.9rem) / 1.2 var(--font-logo);
 		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 	}
 

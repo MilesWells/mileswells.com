@@ -132,7 +132,7 @@
 		flex-wrap: wrap;
 		gap: 0.6rem 1.1rem;
 		align-items: end;
-		font-size: 0.8rem;
+		font: 400 0.72rem/1.25 var(--font-dial-text);
 	}
 
 	search {
@@ -246,7 +246,7 @@
 	@media (max-width: 700px) {
 		.toolbar {
 			gap: 0.4rem 0.3rem;
-			font-size: 0.75rem;
+			font: 400 0.75rem/1.25 var(--font-sans);
 		}
 	}
 </style>

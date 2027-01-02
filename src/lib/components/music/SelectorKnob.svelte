@@ -83,6 +83,7 @@
 	}
 
 	ul a {
+		position: relative;
 		padding: 0.3rem 0.35rem;
 		color: inherit;
 		line-height: 1.25;
@@ -90,8 +91,21 @@
 		white-space: nowrap;
 	}
 
-	ul a[aria-current] {
-		-webkit-text-stroke: 0.5px;
+	ul a::before {
+		content: '';
+		position: absolute;
+		inset: -0.35rem 0 auto;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--lamp-off);
+		box-shadow: var(--lamp-rim);
+		margin-inline: auto;
+	}
+
+	ul a[aria-current]::before {
+		background: var(--lamp-on);
+		box-shadow: var(--lamp-rim), var(--lamp-glow);
 	}
 
 	.knob {
