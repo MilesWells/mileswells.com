@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { Spring } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
@@ -11,6 +11,7 @@
 	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { motion, moveTime } from '$lib/music/motion.svelte';
 	import { SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
+	import { tuner } from '$lib/music/tuner.svelte';
 	import NextIcon from '../icons/NextIcon.svelte';
 	import PreviousIcon from '../icons/PreviousIcon.svelte';
 	import AllCratesLink from './AllCratesLink.svelte';
@@ -117,6 +118,15 @@
 
 	const tip = (distance: number) =>
 		distance >= 0 ? tipBehindFront(distance) : tipFlippedForward(distance);
+
+	const settle = () => moveTo(front);
+
+	$effect.pre(() => {
+		tuner.crate = { albums, front, target: front + dragOffset, position, moveTo, settle };
+	});
+	onDestroy(() => {
+		if (tuner.crate?.moveTo === moveTo) tuner.crate = null;
+	});
 
 	let drag: { x: number; y: number; start: number; hasMoved: boolean } | null = null;
 	let wasDragged = false;

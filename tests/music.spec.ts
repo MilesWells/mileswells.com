@@ -302,6 +302,30 @@ test('flips records by wheel and by drag', async ({ page }) => {
 	await expect(openRecord(page)).toBeVisible();
 });
 
+test('tunes to a record by dragging the needle and by key', async ({ page }) => {
+	await openPageAndWaitForItsScript(page, '/sweet-tunes?crate=prog');
+	const tuner = page.getByRole('slider');
+	await expect(tuner).toHaveAttribute('aria-valuenow', '1');
+	const { x, y, width, height } = (await tuner.boundingBox())!;
+	await page.mouse.move(x + width * 0.1, y + height / 2);
+	await page.mouse.down();
+	await page.mouse.move(x + width, y + height / 2, { steps: 5 });
+	await page.mouse.up();
+	await expect(frontRecord(page)).toHaveText(progAlbums.at(-1)!.title);
+	await page.keyboard.press('ArrowLeft');
+	await expect(frontRecord(page)).toHaveText(progAlbums.at(-2)!.title);
+	await expect(tuner).toBeFocused();
+	await page.getByRole('link', { name: 'Grid' }).click();
+	await expect(tuner).toHaveCount(0);
+});
+
+test('marks the years of a decade on the tuner', async ({ page }) => {
+	await page.goto('/sweet-tunes?by=decade&crate=1970s');
+	await expect(page.locator('.scale')).toContainText('1970');
+	await page.getByRole('link', { name: 'All Crates' }).click();
+	await expect(page.locator('.scale')).not.toContainText('1970');
+});
+
 test.describe('on a short window', () => {
 	test.use({ viewport: { width: 812, height: 375 } });
 	test.skip(({ hasTouch }) => !hasTouch, 'a phone on its side');

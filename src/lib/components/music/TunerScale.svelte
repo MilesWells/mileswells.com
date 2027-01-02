@@ -1,10 +1,51 @@
 <script lang="ts">
-	import { TUNER_BANDS } from '$lib/music/tuner-bands';
+	import type { Grouping } from '$lib/music/browse';
+	import {
+		RADIO_BANDS,
+		toPlaceOfRecord,
+		toRecordAtPlace,
+		toYearBands
+	} from '$lib/music/tuner-bands';
+	import { tuner } from '$lib/music/tuner.svelte';
+
+	let { grouping }: { grouping: Grouping } = $props();
+
+	const PLACE_AT_REST = 0.11;
+
+	const crate = $derived(tuner.crate);
+	const bands = $derived(crate && grouping === 'decade' ? toYearBands(crate.albums) : RADIO_BANDS);
+
+	let isTuning = $state(false);
+	const place = $derived.by(() => {
+		if (!crate) return PLACE_AT_REST;
+		const record = isTuning ? crate.target : crate.position;
+		return toPlaceOfRecord(record, crate.albums.length);
+	});
+
+	const frontAlbum = $derived(crate?.albums[crate.front]);
+
+	function tuneTo({ clientX, currentTarget }: PointerEvent & { currentTarget: HTMLElement }) {
+		if (!crate) return;
+		const { left, width } = currentTarget.getBoundingClientRect();
+		crate.moveTo(toRecordAtPlace((clientX - left) / width, crate.albums.length));
+	}
+
+	function startTuning(event: PointerEvent & { currentTarget: HTMLElement }) {
+		if (event.button !== 0) return;
+		event.currentTarget.setPointerCapture(event.pointerId);
+		isTuning = true;
+		tuneTo(event);
+	}
+
+	function stopTuning() {
+		isTuning = false;
+		crate?.settle();
+	}
 </script>
 
-<div class="scale" aria-hidden="true">
-	{#each TUNER_BANDS as { name, unit, marks } (name)}
-		<div class="band" data-band={name}>
+<div class="scale">
+	{#each bands as { name, unit, marks } (name)}
+		<div class="band" aria-hidden="true">
 			<span class="name">{name}</span>
 
 			<div class="marks">
@@ -20,10 +61,30 @@
 			<span class="name">{unit}</span>
 		</div>
 	{/each}
+
+	<span
+		class="tuner"
+		role="slider"
+		tabindex={crate ? 0 : -1}
+		aria-hidden={crate ? undefined : 'true'}
+		aria-label="Tune to a record"
+		aria-valuemin={1}
+		aria-valuemax={crate?.albums.length}
+		aria-valuenow={(crate?.front ?? 0) + 1}
+		aria-valuetext={frontAlbum && `${frontAlbum.title}, ${frontAlbum.artist}`}
+		onpointerdown={startTuning}
+		onpointermove={(event) => isTuning && tuneTo(event)}
+		onlostpointercapture={stopTuning}
+	>
+		<span class="needle" style:left="{(place * 100).toFixed(2)}%"></span>
+	</span>
 </div>
 
 <style>
 	.scale {
+		--band-name: 1.6rem;
+		--band-unit: 1.9rem;
+		--band-gap: 1.1rem;
 		position: relative;
 		flex: 1.8;
 		min-width: 0;
@@ -33,8 +94,8 @@
 		--tick: 0.25rem;
 		--long-tick: 0.45rem;
 		display: grid;
-		grid-template-columns: 1.6rem minmax(0, 1fr) 1.9rem;
-		gap: 1.1rem;
+		grid-template-columns: var(--band-name) minmax(0, 1fr) var(--band-unit);
+		gap: var(--band-gap);
 	}
 
 	.name {
@@ -50,7 +111,7 @@
 		height: 2.05rem;
 	}
 
-	[data-band='FM'] .marks {
+	.band:first-child .marks {
 		border-bottom: 2px solid;
 	}
 
@@ -64,7 +125,7 @@
 		letter-spacing: 0.04em;
 	}
 
-	[data-band='AM'] .mark {
+	.band:last-of-type .mark {
 		align-items: end;
 	}
 
@@ -81,26 +142,46 @@
 		height: var(--long-tick);
 	}
 
-	[data-band='FM'] .mark::after {
+	.band:first-child .mark::after {
 		bottom: 0;
 	}
 
-	[data-band='AM'] .mark::after {
+	.band:last-of-type .mark::after {
 		top: 0;
 	}
 
-	.scale::after {
-		content: '';
+	.tuner {
 		position: absolute;
-		inset: -0.5rem auto -0.5rem 15%;
+		inset: -0.7rem calc(var(--band-unit) + var(--band-gap)) -0.7rem
+			calc(var(--band-name) + var(--band-gap));
+		cursor: ew-resize;
+		touch-action: none;
+	}
+
+	.tuner[aria-hidden] {
+		pointer-events: none;
+	}
+
+	.tuner:focus-visible {
+		outline: 2px solid var(--cutout);
+		outline-offset: -2px;
+	}
+
+	.needle {
+		position: absolute;
+		inset-block: 0.2rem;
 		z-index: 2;
 		width: 2px;
+		margin-left: -1px;
 		background: var(--needle);
+	}
+
+	.tuner[aria-hidden] .needle {
 		transition: left 0.7s cubic-bezier(0.3, 1.2, 0.4, 1);
 	}
 
-	:global(:focus-within) > .scale::after {
-		left: 72%;
+	:global(.dial:has(input:focus)) .tuner[aria-hidden] .needle {
+		left: 72% !important;
 	}
 
 	@media (max-width: 820px) {
@@ -127,8 +208,12 @@
 			font-size: 0;
 		}
 
-		.scale::after {
-			inset-block: -0.1rem;
+		.tuner {
+			inset: -0.45rem 0 -0.3rem;
+		}
+
+		.needle {
+			inset-block: 0.35rem 0.2rem;
 		}
 	}
 </style>
