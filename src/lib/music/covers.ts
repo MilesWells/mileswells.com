@@ -4,7 +4,7 @@ import type { Album } from './collection.ts';
 
 export const COVER_WIDTHS = [96, 250, 500];
 const CLOSE_UP_WIDTHS = [...COVER_WIDTHS, 1200];
-export const CLOSE_UP_SIZES = '(max-width: 760px) 58vw, 30vw';
+export const CLOSE_UP_SIZES = '(max-width: 760px) 58vw, 38vw';
 
 const FOCUS_REST_TIME = 200;
 

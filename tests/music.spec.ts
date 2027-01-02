@@ -977,6 +977,17 @@ test.describe('an open record', () => {
 		await expect(record).toBeFocused();
 	});
 
+	test('closes on a click beside it, and not on a click on it', async ({ page }) => {
+		await page.goto('/sweet-tunes?crate=prog');
+		await page.getByRole('link', { name: firstInProgLink }).click();
+		await openRecord(page).getByRole('heading').click();
+		await openRecord(page).locator('.sleeve img').click();
+		await expect(page).toHaveURL(/record=/);
+		await page.mouse.click(3, page.viewportSize()!.height / 2);
+		await expect(openRecord(page)).toHaveCount(0);
+		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
+	});
+
 	test('opens again while it closes', async ({ page }) => {
 		await page.goto('/sweet-tunes?crate=prog');
 		const record = page.getByRole('link', { name: firstInProgLink });

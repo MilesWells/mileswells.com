@@ -85,8 +85,10 @@
 		onclose();
 	}}
 >
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div
 		class="veil"
+		onclick={onclose}
 		in:fade|global={{ duration: moveTime(300) }}
 		out:fade|global={{ duration: moveTime(SLEEVE_FLIGHT_TIME), easing: sineInOut }}
 	></div>
@@ -208,16 +210,28 @@
 		position: fixed;
 		inset: 0;
 		z-index: 400;
+		--side: max(2rem, 6vw);
+		--gap: 3rem;
+		--narrowest-details: 25rem;
+		--sleeve-and-disc: 1.5;
+		--sleeve: min(
+			62dvh,
+			max(
+				29vw,
+				(100vw - 2 * var(--side) - var(--gap) - var(--narrowest-details)) / var(--sleeve-and-disc)
+			)
+		);
 		display: grid;
-		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-		gap: 3rem;
+		grid-template-columns: calc(var(--sleeve) * var(--sleeve-and-disc)) minmax(0, 32rem);
+		gap: var(--gap);
 		align-items: center;
+		justify-content: center;
 		width: 100%;
 		max-width: none;
 		height: 100%;
 		max-height: none;
 		margin: 0;
-		padding: 9dvh max(2rem, 6vw);
+		padding: 9dvh var(--side);
 		overflow: hidden auto;
 		border: 0;
 		background: none;
@@ -235,7 +249,7 @@
 	.veil {
 		position: fixed;
 		inset: 0;
-		background: rgb(4 8 22 / 0.94);
+		background: rgb(2 4 12 / 0.97);
 	}
 
 	button {
@@ -268,9 +282,7 @@
 
 	.object {
 		position: relative;
-		justify-self: center;
-		width: min(29vw, 62dvh);
-		translate: -18% 0;
+		width: var(--sleeve);
 	}
 
 	.sleeve {
@@ -435,7 +447,8 @@
 		}
 
 		.object {
-			width: 58vw;
+			--sleeve: 58vw;
+			justify-self: center;
 			translate: -16% 0;
 		}
 
