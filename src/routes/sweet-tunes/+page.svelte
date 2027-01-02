@@ -17,6 +17,7 @@
 	import Toolbar from '$lib/components/music/Toolbar.svelte';
 	import WarpStars from '$lib/components/music/WarpStars.svelte';
 	import { albums } from '$lib/music/albums';
+	import type { Album } from '$lib/music/collection';
 	import { moveFrom, readArrangement, type Arrangement } from '$lib/music/arrangement';
 	import {
 		countShown,
@@ -47,9 +48,10 @@
 	let wasOpenedHere = false;
 	let isPuttingBack = false;
 	let main: HTMLElement;
-	afterNavigate(({ from }) => {
+	afterNavigate(({ from, to }) => {
 		const before = from?.route.id === '/sweet-tunes' ? parseAddress(from.url.searchParams) : null;
-		wasOpenedHere = before !== null && !before.albumId;
+		const isBrowsing = before?.albumId && to?.url.searchParams.has('record');
+		if (!isBrowsing) wasOpenedHere = before !== null && !before.albumId;
 		isPuttingBack = false;
 		if (before) void moveLostFocusToNewView(before);
 	});
@@ -79,6 +81,7 @@
 	const counts = $derived(countShown(crates));
 	const openCrate = $derived(findOpenCrate(crates, address));
 	const openAlbum = $derived(albums.find((album) => album.id === address.albumId));
+	const openRecords = $derived(openAlbum ? [{ dialogId: 'open record', album: openAlbum }] : []);
 
 	$effect(() => {
 		if (openCrate) void loadTracklists();
@@ -100,6 +103,13 @@
 		void shownInOrder;
 		untrack(() => arrangementBefore && moveFrom(arrangementBefore, main));
 	});
+
+	const browseTo = ({ id }: Album) =>
+		goto(resolve(toPath({ ...address, albumId: id })), {
+			replaceState: true,
+			keepFocus: true,
+			noScroll: true
+		});
 
 	function putBack() {
 		if (isPuttingBack) return;
@@ -163,8 +173,8 @@
 	</main>
 </div>
 
-{#each openAlbum ? [openAlbum] : [] as album (album.id)}
-	<OpenRecord {album} onclose={putBack} />
+{#each openRecords as { dialogId, album } (dialogId)}
+	<OpenRecord {album} shownAlbums={openCrate?.albums ?? []} onbrowse={browseTo} onclose={putBack} />
 {/each}
 
 <style>

@@ -1,31 +1,26 @@
 <script lang="ts">
-	import { flushSync } from 'svelte';
-	import { cubicInOut, quadOut, sineInOut } from 'svelte/easing';
-	import { fade, fly, type EasingFunction } from 'svelte/transition';
+	import { sineInOut } from 'svelte/easing';
+	import { fade, fly } from 'svelte/transition';
 	import { onNavigate } from '$app/navigation';
 	import { parseAddress } from '$lib/music/browse';
 	import type { Album } from '$lib/music/collection';
-	import { CLOSE_UP_SIZES } from '$lib/music/covers';
-	import {
-		closeNoteToCrate,
-		closeSleeveToCrate,
-		openNoteFromCrate,
-		openSleeveFromCrate
-	} from '$lib/music/flight';
+	import { closeNoteToCrate, openNoteFromCrate } from '$lib/music/flight';
 	import { moveTime } from '$lib/music/motion.svelte';
 	import { toLabelLines } from '$lib/music/note';
-	import {
-		DISC_OUT_TIME,
-		DISC_RETURN_TIME,
-		NOTE_LIFT_TIME,
-		SLEEVE_FLIGHT_TIME
-	} from '$lib/music/record-times';
+	import { DISC_OUT_TIME, NOTE_LIFT_TIME, SLEEVE_FLIGHT_TIME } from '$lib/music/record-times';
 	import { loadTracklists } from '$lib/music/tracklists';
-	import Disc from './Disc.svelte';
+	import NextIcon from '../icons/NextIcon.svelte';
+	import PreviousIcon from '../icons/PreviousIcon.svelte';
 	import PressingLink from './PressingLink.svelte';
-	import Sleeve from './Sleeve.svelte';
+	import SleeveAndDisc from './SleeveAndDisc.svelte';
 
-	let { album, onclose }: { album: Album; onclose: () => void } = $props();
+	type Props = {
+		album: Album;
+		shownAlbums: Album[];
+		onbrowse: (album: Album) => void;
+		onclose: () => void;
+	};
+	let { album, shownAlbums, onbrowse, onclose }: Props = $props();
 
 	const CONTROLS_FADE_TIME = 400;
 	const TRACK_TIME = 50;
@@ -35,42 +30,50 @@
 
 	const { copy } = $derived(album);
 
-	type Stage = 'sleeve flies' | 'disc is out' | 'disc returns';
-	let stage = $state<Stage>('sleeve flies');
+	const toTrackDelay = (index: number) =>
+		browseStep === 0
+			? SLEEVE_FLIGHT_TIME + Math.min(index, LAST_STAGGERED_TRACK) * TRACK_STAGGER
+			: 0;
 
-	let reportDiscInSleeve: (() => void) | undefined;
+	const place = $derived(shownAlbums.findIndex(({ id }) => id === album.id));
+	const previousAlbum = $derived(shownAlbums[place - 1]);
+	const nextAlbum = $derived(place === -1 ? undefined : shownAlbums[place + 1]);
 
+	let browseStep = $state<-1 | 0 | 1>(0);
 	onNavigate(({ to }) => {
-		const isPutBack =
-			to?.route.id === '/sweet-tunes' && parseAddress(to.url.searchParams).albumId !== album.id;
-		if (!isPutBack || stage !== 'disc is out') return;
-		const discInSleeve = new Promise<void>((resolve) => (reportDiscInSleeve = resolve));
-		flushSync(() => (stage = 'disc returns'));
-		return discInSleeve;
+		const albumId = to && parseAddress(to.url.searchParams).albumId;
+		if (albumId === nextAlbum?.id) browseStep = 1;
+		else if (albumId === previousAlbum?.id) browseStep = -1;
+		else browseStep = 0;
 	});
+
+	const browseTo = (neighbor: Album | undefined) => neighbor && onbrowse(neighbor);
+
+	function browseOnKey(event: KeyboardEvent) {
+		if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+		if (event.key === 'ArrowLeft') browseTo(previousAlbum);
+		if (event.key === 'ArrowRight') browseTo(nextAlbum);
+	}
+
+	const showFirstTrackOf = (_album: Album) => (tracklist: HTMLElement) => {
+		tracklist.scrollTop = 0;
+	};
+
+	const focusRecordInCrate = () =>
+		document
+			.querySelector(`main :not([inert]) > [data-piece="album ${album.id}"]`)
+			?.closest('a')
+			?.focus({ preventScroll: true });
 
 	type DialogEvent = Event & { currentTarget: HTMLDialogElement };
 	const openEvenWhileStillClosing = (event: DialogEvent) => event.currentTarget.showModal();
 	const freePageWhileRecordFliesBack = (event: DialogEvent) => {
 		event.currentTarget.close();
-		stage = 'sleeve flies';
+		focusRecordInCrate();
 	};
 
 	const keepOnPageWhilePartsMove = (_node: Element, { duration }: { duration: number }) => ({
 		duration
-	});
-
-	type Slide = { duration: number; easing: EasingFunction };
-	const slideDisc = (_disc: Element, { duration, easing }: Slide) => ({
-		duration: moveTime(duration),
-		easing,
-		css: (t: number, u: number) =>
-			`opacity: ${t === 0 ? 0 : 1}; transform: translateX(calc(${-u} * var(--way-out-of-sleeve)))`
-	});
-
-	const rollDisc = (roll: Element, slide: Slide) => ({
-		...slideDisc(roll, slide),
-		css: (_t: number, u: number) => `transform: rotate(${-u * 200}deg)`
 	});
 </script>
 
@@ -80,6 +83,7 @@
 	onintrostart={openEvenWhileStillClosing}
 	out:keepOnPageWhilePartsMove|global={{ duration: moveTime(SLEEVE_FLIGHT_TIME) }}
 	onoutrostart={freePageWhileRecordFliesBack}
+	onkeydown={browseOnKey}
 	oncancel={(event) => {
 		event.preventDefault();
 		onclose();
@@ -101,39 +105,34 @@
 	>
 
 	<div class="object">
-		<div class="disc-in-sight" data-format={copy.format}>
-			{#if stage === 'disc is out'}
-				<div
-					class="disc"
-					in:slideDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
-					out:slideDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
-					onoutroend={() => reportDiscInSleeve?.()}
-				>
-					<div
-						in:rollDisc|global={{ duration: DISC_OUT_TIME, easing: quadOut }}
-						out:rollDisc|global={{ duration: DISC_RETURN_TIME, easing: cubicInOut }}
-					>
-						<Disc {album} format={copy.format} />
-					</div>
-				</div>
-			{/if}
-		</div>
-
-		<div
-			class="sleeve"
-			in:openSleeveFromCrate|global={{
-				key: album.id,
-				duration: moveTime(SLEEVE_FLIGHT_TIME)
-			}}
-			onintroend={() => (stage = 'disc is out')}
-			out:closeSleeveToCrate|global={{
-				key: album.id,
-				duration: moveTime(SLEEVE_FLIGHT_TIME)
-			}}
-		>
-			<Sleeve {album} sizes={CLOSE_UP_SIZES} loadsFirst isCloseUp />
-		</div>
+		{#key album.id}
+			<SleeveAndDisc {album} {browseStep} />
+		{/key}
 	</div>
+
+	{#if place !== -1}
+		<nav
+			aria-label="Browse the records"
+			in:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
+			out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
+		>
+			<button
+				type="button"
+				aria-label="Previous record"
+				aria-disabled={!previousAlbum}
+				onclick={() => browseTo(previousAlbum)}><PreviousIcon /></button
+			>
+
+			<span>{place + 1} of {shownAlbums.length}</span>
+
+			<button
+				type="button"
+				aria-label="Next record"
+				aria-disabled={!nextAlbum}
+				onclick={() => browseTo(nextAlbum)}><NextIcon /></button
+			>
+		</nav>
+	{/if}
 
 	<div class="details">
 		<div
@@ -146,7 +145,7 @@
 			in:fly|global={{ x: 40, delay: moveTime(100), duration: moveTime(450) }}
 			out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
 		>
-			<h2>{album.title}</h2>
+			<h2 aria-live="polite">{album.title}</h2>
 
 			<p class="artist">{[album.artist, album.originalYear].filter(Boolean).join(' · ')}</p>
 
@@ -161,7 +160,7 @@
 				in:openNoteFromCrate|global={{ key: album.id, duration: moveTime(NOTE_LIFT_TIME) }}
 				out:closeNoteToCrate|global={{
 					key: album.id,
-					duration: moveTime(SLEEVE_FLIGHT_TIME)
+					duration: moveTime(browseStep === 0 ? SLEEVE_FLIGHT_TIME : 0)
 				}}
 			>
 				{#each toLabelLines(copy.note) ?? [copy.note] as line, i (i)}
@@ -177,6 +176,7 @@
 				role="region"
 				aria-label="Tracklist"
 				tabindex="0"
+				{@attach showFirstTrackOf(album)}
 				out:fade|global={{ duration: moveTime(CONTROLS_FADE_TIME) }}
 			>
 				<ol role="list">
@@ -184,9 +184,7 @@
 						<li
 							in:fly|global={{
 								x: 24,
-								delay: moveTime(
-									SLEEVE_FLIGHT_TIME + Math.min(i, LAST_STAGGERED_TRACK) * TRACK_STAGGER
-								),
+								delay: moveTime(toTrackDelay(i)),
 								duration: moveTime(TRACK_TIME)
 							}}
 						>
@@ -207,9 +205,6 @@
 
 <style>
 	dialog {
-		position: fixed;
-		inset: 0;
-		z-index: 400;
 		--side: max(2rem, 6vw);
 		--gap: 3rem;
 		--narrowest-details: 25rem;
@@ -221,6 +216,9 @@
 				(100vw - 2 * var(--side) - var(--gap) - var(--narrowest-details)) / var(--sleeve-and-disc)
 			)
 		);
+		position: fixed;
+		inset: 0;
+		z-index: 400;
 		display: grid;
 		grid-template-columns: calc(var(--sleeve) * var(--sleeve-and-disc)) minmax(0, 32rem);
 		gap: var(--gap);
@@ -252,68 +250,67 @@
 		background: rgb(2 4 12 / 0.97);
 	}
 
-	button {
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-
 	.close {
 		position: fixed;
 		top: 1.25rem;
 		left: 1.5rem;
 		z-index: 3;
 		padding: 0.6rem 1.1rem;
+		font-weight: 650;
+	}
+
+	button {
 		border: 1px solid var(--plate-edge);
 		border-radius: 4px;
 		background: var(--plate-metal);
 		box-shadow: var(--plate-up-shadow);
 		color: var(--engraving);
-		font-weight: 650;
+		font: inherit;
+		cursor: pointer;
 	}
 
-	.close:hover {
+	button:hover {
 		filter: brightness(1.08);
 	}
 
-	.close:active {
+	button:active {
 		box-shadow: var(--plate-down-shadow);
 	}
 
 	.object {
 		position: relative;
+		display: grid;
+		grid-area: 1 / 1;
 		width: var(--sleeve);
 	}
 
-	.sleeve {
-		position: relative;
+	nav {
+		--below-sleeve: 1.4rem;
+		z-index: 2;
+		display: flex;
+		grid-area: 1 / 1;
+		gap: 1.2rem;
+		align-items: center;
+		justify-content: center;
+		width: var(--sleeve);
+		translate: 0 calc(var(--sleeve) / 2 + var(--below-sleeve) + 50%);
 	}
 
-	.disc-in-sight {
-		position: absolute;
-		inset: 0;
+	nav span {
+		min-width: 6.5rem;
+		text-align: center;
 	}
 
-	.disc {
-		--way-out-of-sleeve: calc(50 / 96 * 100%);
-		position: absolute;
-		top: 2%;
-		left: 52%;
-		width: 96%;
-		overflow: clip;
-		overflow-clip-margin: 3.25rem;
+	nav button {
+		display: grid;
+		place-items: center;
+		width: 3.2rem;
+		height: 2.8rem;
 	}
 
-	.disc-in-sight[data-format='cd'] {
-		--cover-width: calc(12 / 13.7 * 100%);
-		--cover-left: calc(1.45 / 13.7 * 100%);
-		clip-path: inset(-100vmax -100vmax -100vmax calc(var(--cover-left) + var(--cover-width)));
-	}
-
-	.disc-in-sight[data-format='cd'] .disc {
-		--way-out-of-sleeve: 52%;
-		left: calc(var(--cover-left) + var(--cover-width) * 0.52);
-		width: var(--cover-width);
+	[aria-disabled='true'] {
+		opacity: 0.4;
+		cursor: default;
 	}
 
 	.details {
@@ -428,6 +425,10 @@
 			padding-top: 4.5rem;
 		}
 
+		nav {
+			translate: 0 calc(var(--sleeve) + var(--below-sleeve));
+		}
+
 		.details {
 			max-height: none;
 		}
@@ -450,6 +451,21 @@
 			--sleeve: 58vw;
 			justify-self: center;
 			translate: -16% 0;
+		}
+
+		nav {
+			position: fixed;
+			top: 1.25rem;
+			right: 1.2rem;
+			z-index: 3;
+			gap: 0.6rem;
+			width: auto;
+			translate: none;
+		}
+
+		nav span {
+			position: absolute;
+			clip-path: inset(50%);
 		}
 
 		.details {
