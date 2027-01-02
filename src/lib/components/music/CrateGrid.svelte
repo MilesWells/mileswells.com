@@ -12,6 +12,10 @@
 	import Sleeve from './Sleeve.svelte';
 
 	let { crate, address }: { crate: Crate; address: Address } = $props();
+
+	const keepInViewWhileOpen = (isOpen: boolean) => (record: HTMLElement) => {
+		if (isOpen) record.scrollIntoView({ block: 'nearest' });
+	};
 </script>
 
 <section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
@@ -23,7 +27,7 @@
 
 	<ul role="list">
 		{#each crate.albums as album (album.id)}
-			<li>
+			<li {@attach keepInViewWhileOpen(address.albumId === album.id)}>
 				<a
 					href={resolve(toPath({ ...address, albumId: album.id }))}
 					aria-label="{album.artist}, {album.title}{album.id === crate.featuredAlbumId

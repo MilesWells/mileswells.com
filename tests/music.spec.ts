@@ -883,7 +883,7 @@ test.describe('an open record', () => {
 							};
 							const look = () => {
 								const dialog = document.querySelector('dialog');
-								const sleeve = dialog?.querySelector('.object > .sleeve');
+								const sleeve = dialog?.querySelector('.object .sleeve');
 								const cover = sleeve?.querySelector('img');
 								if (!dialog || !sleeve || !cover) return requestAnimationFrame(look);
 								const discs = dialog.querySelectorAll('.object .disc');
@@ -1009,6 +1009,31 @@ test.describe('an open record', () => {
 		await openRecord(page).getByRole('button', { name: 'Put it Back' }).dblclick();
 		await expect(openRecord(page)).toHaveCount(0);
 		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
+	});
+
+	test('browses to the records beside it, and Back leaves in one step', async ({ page }) => {
+		const [last, beforeLast] = [progAlbums.at(-1)!, progAlbums.at(-2)!];
+		const title = openRecord(page).getByRole('heading');
+		await page.goto('/sweet-tunes?crate=prog');
+		await page.getByRole('navigation').getByRole('button').last().click();
+		await page.keyboard.press('End');
+		await page.getByRole('link', { name: `${last.artist}, ${last.title}` }).click();
+		await expect(title).toHaveText(last.title);
+		await expect(openRecord(page).getByRole('button', { name: 'Next record' })).toBeDisabled();
+		await openRecord(page).getByRole('button', { name: 'Previous record' }).click();
+		await expect(title).toHaveText(beforeLast.title);
+		await expect(page).toHaveURL(`/sweet-tunes?crate=prog&record=${beforeLast.id}`);
+		await page.keyboard.press('ArrowRight');
+		await expect(title).toHaveText(last.title);
+		await page.keyboard.press('ArrowLeft');
+		await expect(title).toHaveText(beforeLast.title);
+		await page.goBack();
+		await expect(openRecord(page)).toHaveCount(0);
+		await expect(page).toHaveURL('/sweet-tunes?crate=prog');
+		await expect(frontRecord(page)).toHaveText(beforeLast.title);
+		await expect(
+			page.getByRole('link', { name: `${beforeLast.artist}, ${beforeLast.title}` })
+		).toBeFocused();
 	});
 
 	test('opens from its own link and closes to its crate', async ({ page }) => {

@@ -72,6 +72,16 @@
 		dragOffset = place - index;
 	}
 
+	$effect(function followOpenRecord() {
+		const isInCrate = crate.albums.some(({ id }) => id === address.albumId);
+		if (!isInCrate) return;
+		frontAlbumId = address.albumId;
+		untrack(() => {
+			dragOffset = 0;
+			void spring.set(spring.target, { instant: true });
+		});
+	});
+
 	const focusFrontRecord = () => stage.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
 
 	async function flipTo(index: number) {
