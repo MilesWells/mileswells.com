@@ -5,7 +5,9 @@ export type Grouping = (typeof GROUPINGS)[number];
 
 export type Layout = 'bin' | 'grid';
 
-export type Crate = { id: string; name: string; albums: Album[] };
+export type Tab = { name: string; start: number; count: number };
+
+export type Crate = { id: string; name: string; albums: Album[]; tabs: Tab[] };
 
 export type Address = {
 	grouping: Grouping;
@@ -58,7 +60,9 @@ export const toAllCratesPath = (address: Address) =>
 	toPath({ ...address, crateId: null, search: '' });
 
 const VARIOUS = 'Various';
+const YEAR_UNKNOWN = 'Year unknown';
 const ALBUMS_FOR_OWN_CRATE = 5;
+const ALBUMS_FOR_OWN_TAB = 3;
 
 const compareNames = (a: string, b: string) => a.localeCompare(b, 'en');
 
@@ -74,51 +78,82 @@ const byArtist = (a: Album, b: Album) =>
 
 const byYear = (a: Album, b: Album) => compareYearsUnknownLast(a, b) || byArtist(a, b);
 
-function toCrates(albumsByName: Map<string, Album[]>): Crate[] {
-	return [...albumsByName].map(([name, albums]) => ({
-		id: name
-			.normalize('NFKD')
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, '-'),
-		name,
-		albums
-	}));
+type AlbumsByName = Map<string, Album[]>;
+
+function toLetter(filingName: string) {
+	const [initial] = filingName.normalize('NFKD').toUpperCase();
+	return /[A-Z]/.test(initial) ? initial : '0-9';
 }
 
-function groupByGenre(albums: Album[]): Crate[] {
-	const albumsByGenre = Map.groupBy(albums.toSorted(byArtist), (album) => album.genreCrate);
-	return toCrates(new Map(GENRE_CRATES.map((name) => [name, albumsByGenre.get(name) ?? []])));
-}
-
-function groupByArtist(albums: Album[]): Crate[] {
+function groupByArtistOrLetter(albums: Album[], albumsForOwnPlace: number): AlbumsByName {
 	const albumCounts = new Map<string, number>();
 	for (const { artist } of albums) {
 		albumCounts.set(artist, (albumCounts.get(artist) ?? 0) + 1);
 	}
-	const crateName = ({ artist, filingName }: Album) => {
-		if (artist === VARIOUS || (albumCounts.get(artist) ?? 0) >= ALBUMS_FOR_OWN_CRATE) return artist;
-		const [initial] = filingName.normalize('NFKD').toUpperCase();
-		return /[A-Z]/.test(initial) ? initial : '0-9';
-	};
-	const crates = toCrates(Map.groupBy(albums.toSorted(byArtist), crateName));
-	const cratePlace = ({ name, albums }: Crate) =>
-		name === albums[0].artist ? albums[0].filingName : name;
-	return crates.sort(
-		(a, b) =>
-			Number(a.name === VARIOUS) - Number(b.name === VARIOUS) ||
-			compareNames(cratePlace(a), cratePlace(b))
+	const hasOwnPlace = (artist: string) =>
+		artist === VARIOUS || (albumCounts.get(artist) ?? 0) >= albumsForOwnPlace;
+	const albumsByName = Map.groupBy(albums.toSorted(byArtist), ({ artist, filingName }) =>
+		hasOwnPlace(artist) ? artist : toLetter(filingName)
+	);
+	const filingPlace = (name: string, [{ artist, filingName }]: Album[]) =>
+		name === artist ? filingName : name;
+	return new Map(
+		[...albumsByName].sort(
+			([a, albumsOfA], [b, albumsOfB]) =>
+				Number(a === VARIOUS) - Number(b === VARIOUS) ||
+				compareNames(filingPlace(a, albumsOfA), filingPlace(b, albumsOfB))
+		)
 	);
 }
 
-function groupByDecade(albums: Album[]): Crate[] {
-	return toCrates(Map.groupBy(albums.toSorted(byYear), decadeOf));
+function groupByGenre(albums: Album[]): AlbumsByName {
+	const albumsByGenre = Map.groupBy(albums, (album) => album.genreCrate);
+	return new Map(GENRE_CRATES.map((name) => [name, albumsByGenre.get(name) ?? []]));
 }
 
-const GROUPERS: Record<Grouping, (albums: Album[]) => Crate[]> = {
+const groupByDecade = (albums: Album[]): AlbumsByName =>
+	Map.groupBy(albums.toSorted(byYear), decadeOf);
+
+const groupIntoCrates: Record<Grouping, (albums: Album[]) => AlbumsByName> = {
 	genre: groupByGenre,
-	artist: groupByArtist,
+	artist: (albums) => groupByArtistOrLetter(albums, ALBUMS_FOR_OWN_CRATE),
 	decade: groupByDecade
 };
+
+const groupBehindLetterTabs = (albums: Album[]) =>
+	groupByArtistOrLetter(albums, ALBUMS_FOR_OWN_TAB);
+
+const groupBehindArtistTabs = (albums: Album[]): AlbumsByName =>
+	Map.groupBy(albums.toSorted(byArtist), ({ artist }) => artist);
+
+const groupBehindYearTabs = (albums: Album[]): AlbumsByName =>
+	Map.groupBy(albums.toSorted(byYear), ({ originalYear }) => String(originalYear ?? YEAR_UNKNOWN));
+
+const groupBehindCrateTabs = {
+	genre: groupBehindLetterTabs,
+	artist: groupBehindArtistTabs,
+	decade: groupBehindYearTabs
+};
+
+const groupBehindResultTabs = {
+	genre: groupBehindLetterTabs,
+	artist: groupBehindLetterTabs,
+	decade: groupBehindYearTabs
+};
+
+function toCrate(name: string, albumsByTab: AlbumsByName): Crate {
+	let start = 0;
+	const tabs: Tab[] = [];
+	for (const [tabName, { length: count }] of albumsByTab) {
+		tabs.push({ name: tabName, start, count });
+		start += count;
+	}
+	const id = name
+		.normalize('NFKD')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-');
+	return { id, name, albums: [...albumsByTab.values()].flat(), tabs };
+}
 
 const toSearchable = (text: string) =>
 	text
@@ -132,7 +167,7 @@ const toSearchable = (text: string) =>
 const withoutSpaces = (text: string) => text.replaceAll(' ', '');
 
 const decadeOf = ({ originalYear }: Album) =>
-	originalYear ? `${Math.floor(originalYear / 10)}0s` : 'Year unknown';
+	originalYear ? `${Math.floor(originalYear / 10)}0s` : YEAR_UNKNOWN;
 
 function matchesSearch(album: Album, search: string): boolean {
 	const text = toSearchable(
@@ -166,21 +201,22 @@ export function countShown(crates: Crate[]): Counts {
 }
 
 export function findCrates(albums: Album[], address: Address): Crate[] {
-	return GROUPERS[address.grouping](albums)
-		.map((crate) => ({
-			...crate,
-			albums: crate.albums.filter((album) => matches(album, address))
+	return [...groupIntoCrates[address.grouping](albums)]
+		.map(([name, albumsInCrate]) => ({
+			name,
+			matching: albumsInCrate.filter((album) => matches(album, address))
 		}))
-		.filter((crate) => crate.albums.length > 0);
+		.filter(({ matching }) => matching.length > 0)
+		.map(({ name, matching }) => toCrate(name, groupBehindCrateTabs[address.grouping](matching)));
 }
 
-const toResultsCrate = (crates: Crate[]): Crate => ({
-	id: 'results',
-	name: 'Search Results',
-	albums: crates.flatMap((crate) => crate.albums)
-});
-
-export function findOpenCrate(crates: Crate[], { crateId, search }: Address): Crate | null {
-	if (toSearchable(search)) return toResultsCrate(crates);
+export function findOpenCrate(
+	crates: Crate[],
+	{ crateId, grouping, search }: Address
+): Crate | null {
+	if (toSearchable(search)) {
+		const found = crates.flatMap((crate) => crate.albums);
+		return { ...toCrate('Search Results', groupBehindResultTabs[grouping](found)), id: 'results' };
+	}
 	return crates.find((crate) => crate.id === crateId) ?? null;
 }

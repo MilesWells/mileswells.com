@@ -6,7 +6,6 @@
 	import { SMALLEST_COVER_IS_ENOUGH } from '$lib/music/albums';
 	import { LAYERS_BETWEEN_NEIGHBORS } from '$lib/music/arrangement';
 	import { toPath, type Address, type Crate } from '$lib/music/browse';
-	import type { Album } from '$lib/music/collection';
 	import { loadCloseUpCoverOnPressOrRestingFocus } from '$lib/music/covers';
 	import { returnSleeveToCrate, takeSleeveOutOfCrate } from '$lib/music/flight';
 	import { motion, moveTime } from '$lib/music/motion.svelte';
@@ -61,20 +60,7 @@
 	const toDistance = (index: number) =>
 		Math.max(-RECORDS_FLIPPED, Math.min(RECORDS_BEHIND, index - position));
 
-	const sectionName = ({ artist, originalYear }: Album) =>
-		address.grouping === 'decade' ? String(originalYear ?? 'Year unknown') : artist;
-
-	const sections = $derived.by(() => {
-		const found: { name: string; start: number; count: number }[] = [];
-		albums.forEach((album, start) => {
-			const name = sectionName(album);
-			const last = found.at(-1);
-			if (last?.name === name) last.count++;
-			else found.push({ name, start, count: 1 });
-		});
-		return found;
-	});
-	const currentSection = $derived(sections.findLast(({ start }) => start <= front));
+	const currentTab = $derived(crate.tabs.findLast(({ start }) => start <= front));
 
 	const clamp = (index: number) => Math.max(0, Math.min(albums.length - 1, index));
 
@@ -275,16 +261,16 @@
 	</div>
 
 	<nav aria-label="Jump to">
-		{#each sections as section (section.start)}
+		{#each crate.tabs as tab (tab.name)}
 			<button
 				type="button"
-				aria-current={section === currentSection ? 'true' : undefined}
-				{@attach keepInView(section === currentSection)}
-				onclick={() => flipTo(section.start)}
+				aria-current={tab === currentTab ? 'true' : undefined}
+				{@attach keepInView(tab === currentTab)}
+				onclick={() => flipTo(tab.start)}
 			>
-				{section.name}
+				{tab.name}
 
-				<small>{section.count} {section.count === 1 ? 'album' : 'albums'}</small>
+				<small>{tab.count} {tab.count === 1 ? 'album' : 'albums'}</small>
 			</button>
 		{/each}
 	</nav>
