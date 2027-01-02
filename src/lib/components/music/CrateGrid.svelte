@@ -14,7 +14,11 @@
 </script>
 
 <section aria-label={crate.name} out:fade|global={{ duration: moveTime(300) }}>
-	<div class="way-out"><AllCratesLink {address} /></div>
+	<div class="heading">
+		<AllCratesLink {address} />
+
+		<h2>{crate.name}</h2>
+	</div>
 
 	<ul role="list">
 		{#each crate.albums as album (album.id)}
@@ -61,8 +65,16 @@
 		overflow-y: auto;
 	}
 
-	.way-out {
+	.heading {
+		display: flex;
+		gap: 1.2rem;
+		align-items: center;
 		padding: 1rem 1.5rem 0;
+	}
+
+	h2 {
+		margin: 0;
+		font: 700 1.9rem/1 var(--font-note);
 	}
 
 	ul {
@@ -119,7 +131,7 @@
 	}
 
 	@media (max-width: 640px) {
-		.way-out {
+		.heading {
 			padding: 0.6rem 1rem 0;
 		}
 
