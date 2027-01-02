@@ -35,6 +35,7 @@ export type Album = {
 	originalYear: number | null;
 	styles: string[];
 	genreCrate: GenreCrate;
+	isFeatured?: boolean;
 	copy: Copy;
 };
 

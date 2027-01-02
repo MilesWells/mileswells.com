@@ -37,6 +37,10 @@ What a visitor picks up and opens on the page. It shows one album and its copy.
 The year an album first came out. Sorting and decades use it.
 _Avoid_: Year, on its own
 
+**Featured album**:
+The album that the site's owner picked to stand at the front of a genre crate. A brass clip marks its record.
+_Avoid_: Favorite, highlight
+
 **Filing name**:
 The form of an artist's name that sorting uses, such as "John, Elton" or "Beatles". The page never shows it.
 _Avoid_: Sort name

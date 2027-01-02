@@ -16,6 +16,7 @@
 	import AllCratesLink from './AllCratesLink.svelte';
 	import CrateFront from './CrateFront.svelte';
 	import CrateWalls from './CrateWalls.svelte';
+	import FeaturedClip from './FeaturedClip.svelte';
 	import NoteTag from './NoteTag.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -219,7 +220,9 @@
 				style:visibility={opacity === 0 ? 'hidden' : 'visible'}
 				style:pointer-events={opacity < 0.3 ? 'none' : 'auto'}
 				tabindex={index === front ? 0 : -1}
-				aria-label="{album.artist}, {album.title}"
+				aria-label="{album.artist}, {album.title}{album.id === crate.featuredAlbumId
+					? ', featured'
+					: ''}"
 				{@attach loadCloseUpCoverOnPressOrRestingFocus(album)}
 				onclick={(event) => openFrontRecordOrFlipTo(event, index)}
 			>
@@ -237,6 +240,10 @@
 							loadsFirst={index === front}
 						>
 							<NoteTag {album} />
+
+							{#if album.id === crate.featuredAlbumId}
+								<FeaturedClip />
+							{/if}
 						</Sleeve>
 					</div>
 				{/if}

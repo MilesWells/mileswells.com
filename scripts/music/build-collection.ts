@@ -13,6 +13,7 @@ import { compareBestCopyFirst } from './best-copy.ts';
 import { CACHE_DIR_OUTSIDE_REPO, requestCount } from './cached-fetch.ts';
 import {
 	ARTISTS_BY_CRATE,
+	FEATURED_ALBUM_ID_BY_CRATE,
 	FILING_NAMES_OF_PEOPLE,
 	NOTES_BY_RELEASE_ID,
 	ORIGINAL_YEARS_BY_RELEASE_ID,
@@ -231,6 +232,7 @@ for (const [workKey, rowsOfWork] of rowsByWork) {
 		originalYear: ORIGINAL_YEARS_BY_RELEASE_ID[copy.releaseId] ?? (work.year || null),
 		styles: work.styles ?? [],
 		genreCrate,
+		...(FEATURED_ALBUM_ID_BY_CRATE[genreCrate] === id && { isFeatured: true }),
 		copy
 	});
 	tracklists[id] = await fetchTracksOfPressing(copy.releaseId, work);
@@ -238,6 +240,12 @@ for (const [workKey, rowsOfWork] of rowsByWork) {
 }
 
 problems.push(...findUnusedCuration(usedNames));
+for (const crate of GENRE_CRATES) {
+	const hasFeaturedAlbum = albums.some((album) => album.isFeatured && album.genreCrate === crate);
+	if (!hasFeaturedAlbum) {
+		problems.push(`${FEATURED_ALBUM_ID_BY_CRATE[crate]} is featured in ${crate} but not in it`);
+	}
+}
 if (problems.length > 0) {
 	console.error(problems.join('\n'));
 	process.exit(1);

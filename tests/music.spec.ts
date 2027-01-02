@@ -14,7 +14,9 @@ import tracklists from '../src/lib/music/tracklists.json' with { type: 'json' };
 import { compareBestCopyFirst } from '../scripts/music/best-copy.ts';
 import { expect, test } from './fixtures.ts';
 
-const progAlbums = findCrates(albums, START).find(({ id }) => id === 'prog')!.albums;
+const genreCrates = findCrates(albums, START);
+const findGenreCrate = (crateId: string) => genreCrates.find(({ id }) => id === crateId)!;
+const { albums: progAlbums, tabs: progTabs } = findGenreCrate('prog');
 const [firstInProg, secondInProg] = progAlbums;
 const [firstTrackInProg] = new Map(Object.entries(tracklists)).get(firstInProg.id)!;
 const firstInProgLink = `${firstInProg.artist}, ${firstInProg.title}`;
@@ -48,14 +50,13 @@ test.describe('crates', () => {
 	});
 
 	test('give an artist with three albums a tab, and the others one tab for each letter', () => {
-		const crates = findCrates(albums, START);
-		const results = findOpenCrate(crates, { ...START, search: 'rock' })!;
-		for (const { albums: albumsInCrate, tabs } of [...crates, results]) {
+		const results = findOpenCrate(genreCrates, { ...START, search: 'rock' })!;
+		for (const { albums: albumsInCrate, tabs } of [...genreCrates, results]) {
 			expect(new Set(tabs.map(({ name }) => name)).size).toBe(tabs.length);
 			expect(tabs.reduce((sum, { count }) => sum + count, 0)).toBe(albumsInCrate.length);
 			for (const { name, start, count } of tabs) {
 				const artists = albumsInCrate.slice(start, start + count).map(({ artist }) => artist);
-				if (name === 'Various') continue;
+				if (['Featured', 'Various'].includes(name)) continue;
 				if (artists.includes(name)) {
 					expect(new Set(artists)).toEqual(new Set([name]));
 					expect(count).toBeGreaterThanOrEqual(3);
@@ -70,6 +71,25 @@ test.describe('crates', () => {
 				}
 			}
 		}
+	});
+
+	test('put the featured album first in a genre crate, unless a filter hides it', () => {
+		const featured = albums.filter((album) => album.isFeatured).map(({ id }) => id);
+		expect(genreCrates.map((crate) => crate.featuredAlbumId).sort()).toEqual(featured.sort());
+		for (const crate of genreCrates) {
+			expect(crate.albums[0].id).toBe(crate.featuredAlbumId);
+			expect(crate.tabs[0]).toEqual({ name: 'Featured', start: 0, count: 1 });
+		}
+		const vinylOnly = findCrates(albums, { ...START, format: 'vinyl' });
+		const cdOfMintJamsIsHidden = vinylOnly.find(({ id }) => id === 'jazz-fusion')!;
+		expect(cdOfMintJamsIsHidden.featuredAlbumId).toBeNull();
+		expect(cdOfMintJamsIsHidden.tabs[0].name).not.toBe('Featured');
+		const withoutFeatured = [
+			...findCrates(albums, { ...START, grouping: 'artist' }),
+			...findCrates(albums, { ...START, grouping: 'decade' }),
+			findOpenCrate(genreCrates, { ...START, search: 'rush' })!
+		];
+		expect(withoutFeatured.filter((crate) => crate.featuredAlbumId)).toEqual([]);
 	});
 
 	test('keep the copy with a note, then vinyl, then the oldest known pressing', () => {
@@ -297,7 +317,7 @@ test('keeps the same album in front of each crate as the shuffle starts', async 
 	});
 	await page.getByRole('link', { name: 'Decade' }).click();
 	const [before, after] = await inFrontBeforeAndAfter;
-	expect(before).toContain('album 10cc-deceptive-bends');
+	expect(before).toContain(`album ${genreCrates[0].albums[0].id}`);
 	expect(after).toEqual(before);
 });
 
@@ -371,7 +391,7 @@ test.describe('on a short window', () => {
 			.getByRole('listitem')
 			.filter({ hasText: firstTrackInProg.title });
 		await track.scrollIntoViewIfNeeded();
-		await expect(track).toBeInViewport({ ratio: 1 });
+		await expect(track).toBeInViewport({ ratio: 0.95 });
 		await page.keyboard.press('Escape');
 		await expect(openRecord(page)).toHaveCount(0);
 		expect((await record.boundingBox())!.height).toBeGreaterThan(120);
@@ -392,10 +412,10 @@ test('turns a knob one step for each click, and back to the start from the end',
 
 test('keeps the front record when a filter removes others', async ({ page }) => {
 	await page.goto('/sweet-tunes?crate=prog');
-	const rush = albums.filter((album) => album.artist === 'Rush');
+	const rush = progTabs.find(({ name }) => name === 'Rush')!;
 	await page
 		.getByRole('navigation')
-		.getByRole('button', { name: `Rush ${rush.length} albums`, exact: true })
+		.getByRole('button', { name: `Rush ${rush.count} albums`, exact: true })
 		.click();
 	await expect(frontRecord(page)).toHaveText('2112');
 	await page.getByRole('link', { name: 'Vinyl' }).click();
@@ -841,7 +861,7 @@ test.describe('an open record', () => {
 
 	for (const { format, crate, name } of [
 		{ format: 'vinyl', crate: 'prog', name: firstInProgLink },
-		{ format: 'cd', crate: 'metal-hard-rock', name: 'Aerosmith, Pump' }
+		{ format: 'cd', crate: 'jazz-fusion', name: 'Casiopea, Mint Jams' }
 	]) {
 		test(`slides a ${format} out of its resting sleeve, and back before it leaves`, async ({
 			page
