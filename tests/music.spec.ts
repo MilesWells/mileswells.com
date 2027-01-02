@@ -1017,6 +1017,18 @@ test.describe('an open record', () => {
 		await expect(pressing).toHaveAttribute('target', '_blank');
 		await expect(openRecord(page).getByText(/Signed by\s*Nigel Olsson\./)).toBeVisible();
 	});
+
+	for (const { albumId, pressed } of [
+		{ albumId: 'tool-lateralus', pressed: 'About 2011' },
+		{ albumId: 'boston-boston', pressed: 'Unknown' }
+	]) {
+		test(`says "${pressed}" for a pressing without a known year`, async ({ page }) => {
+			await page.goto(`/sweet-tunes?record=${albumId}`);
+			await expect(
+				openRecord(page).getByRole('definition').filter({ hasText: pressed })
+			).toBeVisible();
+		});
+	}
 });
 
 test('splits a short note into label lines, and refuses a long one', ({ viewport }) => {

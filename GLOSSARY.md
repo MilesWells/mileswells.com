@@ -46,7 +46,7 @@ The form of an artist's name that sorting uses, such as "John, Elton" or "Beatle
 _Avoid_: Sort name
 
 **Pressing year**:
-The year one copy was made.
+The year one copy was made. When only a range or a rough year is known, the page shows that estimate, and sorting treats the year as unknown.
 
 **Note**:
 A short handwritten label on one copy, such as who signed it. Notes are written by the site's owner, never generated.

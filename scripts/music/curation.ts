@@ -331,5 +331,18 @@ export const ORIGINAL_YEARS_BY_RELEASE_ID: Record<number, number> = {
 };
 
 export const PRESSING_YEARS_BY_RELEASE_ID: Record<number, number> = {
-	3197299: 1994
+	3197299: 1994,
+	7452825: 2003,
+	12217316: 1990,
+	24447647: 1999
+};
+
+export const PRESSING_YEAR_ESTIMATES_BY_RELEASE_ID: Record<number, string> = {
+	8044805: '1993 to 1995',
+	10346704: 'About 2011',
+	14061898: '1977 to 1978',
+	15574130: 'Early 1970s',
+	23458172: '1973 to 1975',
+	31457204: 'About 1968',
+	36486208: '1975 to 1977'
 };

@@ -26,7 +26,7 @@
 		<div>
 			<dt>Pressed</dt>
 
-			<dd>{copy.pressingYear ?? 'Unknown'}</dd>
+			<dd>{copy.pressingYear ?? copy.pressingYearEstimate ?? 'Unknown'}</dd>
 		</div>
 
 		<div>
