@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { flushSync } from 'svelte';
+	import { flushSync, onMount } from 'svelte';
 	import { cubicInOut, quadOut } from 'svelte/easing';
 	import type { EasingFunction, TransitionConfig } from 'svelte/transition';
 	import { onNavigate } from '$app/navigation';
@@ -14,6 +14,7 @@
 		DISC_RETURN_TIME,
 		SLEEVE_FLIGHT_TIME
 	} from '$lib/music/record-times';
+	import { playSound } from '$lib/music/sound.svelte';
 	import Disc from './Disc.svelte';
 	import Sleeve from './Sleeve.svelte';
 
@@ -23,13 +24,22 @@
 	type Stage = 'sleeve flies' | 'disc is out' | 'disc returns';
 	let stage = $state<Stage>('sleeve flies');
 
+	onMount(() => void playSound('sleeve'));
+
+	function bringOutDisc() {
+		stage = 'disc is out';
+		void playSound('needle');
+	}
+
 	let isSlidingAside = false;
 	let reportDiscInSleeve: (() => void) | undefined;
 
 	onNavigate(({ to }) => {
 		const isPutBack =
 			to?.route.id === '/sweet-tunes' && parseAddress(to.url.searchParams).albumId === null;
-		if (isSlidingAside || !isPutBack || stage !== 'disc is out') return;
+		if (isSlidingAside || !isPutBack) return;
+		void playSound('sleeve');
+		if (stage !== 'disc is out') return;
 		const discInSleeve = new Promise<void>((resolve) => (reportDiscInSleeve = resolve));
 		flushSync(() => (stage = 'disc returns'));
 		return discInSleeve;
@@ -97,12 +107,7 @@
 		{/if}
 	</div>
 
-	<div
-		class="sleeve"
-		in:comeFromCrate|global
-		onintroend={() => (stage = 'disc is out')}
-		out:returnToCrate|global
-	>
+	<div class="sleeve" in:comeFromCrate|global onintroend={bringOutDisc} out:returnToCrate|global>
 		<Sleeve {album} sizes={CLOSE_UP_SIZES} loadsFirst isCloseUp />
 	</div>
 </div>
