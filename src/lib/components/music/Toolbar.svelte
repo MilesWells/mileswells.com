@@ -73,23 +73,25 @@
 
 <div class="toolbar">
 	<search>
-		<label class="dial">
-			<SearchIcon />
+		<div class="dial">
+			<label>
+				<SearchIcon />
 
-			<input
-				type="search"
-				placeholder="Search artist, album, style"
-				aria-label="Search the collection"
-				bind:this={searchField}
-				{@attach showSearchUnlessTyping}
-				oninput={searchAfterTypingPause}
-				onchange={(event) => searchFor(event.currentTarget.value)}
-			/>
+				<input
+					type="search"
+					placeholder="Search artist, album, style"
+					aria-label="Search the collection"
+					bind:this={searchField}
+					{@attach showSearchUnlessTyping}
+					oninput={searchAfterTypingPause}
+					onchange={(event) => searchFor(event.currentTarget.value)}
+				/>
+			</label>
 
-			<TunerScale />
+			<TunerScale grouping={address.grouping} />
 
 			<CountReadout {counts} />
-		</label>
+		</div>
 
 		<SelectorKnob
 			label="Group by"
@@ -155,7 +157,6 @@
 			inset 0 2px 5px #000,
 			0 1px 0 rgb(255 255 255 / 0.7);
 		color: var(--cutout);
-		cursor: text;
 		isolation: isolate;
 	}
 
@@ -181,7 +182,16 @@
 		pointer-events: none;
 	}
 
-	.dial:focus-within {
+	label {
+		display: flex;
+		flex: 1;
+		gap: 0.7rem;
+		align-items: center;
+		align-self: stretch;
+		cursor: text;
+	}
+
+	.dial:has(input:focus) {
 		outline: 2px solid var(--focus-on-metal);
 		outline-offset: 2px;
 	}
