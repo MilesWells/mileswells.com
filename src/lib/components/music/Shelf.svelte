@@ -27,78 +27,153 @@
 		depth >= RECORDS_NOT_FULLY_COVERED && !hasNote(album);
 </script>
 
-<ul
-	role="list"
-	aria-label="Crates"
-	data-arrival={isArrival}
-	out:fade|global={{ duration: moveTime(300) }}
->
-	{#each crates as crate, i (crate.id)}
-		<li style:--i={i}>
-			<a
-				data-crate={crate.id}
-				data-moves-as-one
-				href={resolve(toPath({ ...address, crateId: crate.id }))}
-			>
-				<CrateWalls {crate} />
+<div class="shelves" data-arrival={isArrival} out:fade|global={{ duration: moveTime(300) }}>
+	<ul role="list" aria-label="Crates">
+		{#each crates as crate, i (crate.id)}
+			<li style:--i={i}>
+				<a
+					data-crate={crate.id}
+					data-moves-as-one
+					href={resolve(toPath({ ...address, crateId: crate.id }))}
+				>
+					<CrateWalls {crate} />
 
-				<span class="covers" aria-hidden="true">
-					{#each crate.albums as album, depth (album.id)}
-						<span
-							class="cover"
-							data-piece="album {album.id}"
-							style:--how-far-back={toHowFarBack(depth).toFixed(4)}
-							style:z-index={-depth * LAYERS_BETWEEN_NEIGHBORS}
-							style:visibility={isFullyCovered(album, depth) ? 'hidden' : undefined}
-						>
-							<Sleeve
-								{album}
-								sizes={depth < RECORDS_IN_CLEAR_VIEW
-									? '(max-width: 640px) 60vw, 200px'
-									: SMALLEST_COVER_IS_ENOUGH}
-								loadsFirst={depth === 0 && i < CRATES_IN_FIRST_DESKTOP_ROW}
+					<span class="covers" aria-hidden="true">
+						{#each crate.albums as album, depth (album.id)}
+							<span
+								class="cover"
+								data-piece="album {album.id}"
+								style:--how-far-back={toHowFarBack(depth).toFixed(4)}
+								style:z-index={-depth * LAYERS_BETWEEN_NEIGHBORS}
+								style:visibility={isFullyCovered(album, depth) ? 'hidden' : undefined}
 							>
-								{#if hasNote(album)}
-									<NoteTab />
-								{/if}
-							</Sleeve>
-						</span>
-					{/each}
-				</span>
+								<Sleeve
+									{album}
+									sizes={depth < RECORDS_IN_CLEAR_VIEW
+										? '(max-width: 640px) 60vw, 200px'
+										: SMALLEST_COVER_IS_ENOUGH}
+									loadsFirst={depth === 0 && i < CRATES_IN_FIRST_DESKTOP_ROW}
+								>
+									{#if hasNote(album)}
+										<NoteTab />
+									{/if}
+								</Sleeve>
+							</span>
+						{/each}
+					</span>
 
-				<CrateFront {crate} />
-			</a>
-		</li>
-	{/each}
-</ul>
+					<CrateFront {crate} />
+				</a>
+			</li>
+		{/each}
+	</ul>
+</div>
 
 <style>
+	.shelves {
+		position: absolute;
+		inset: 0;
+		overflow: hidden auto;
+		container-type: inline-size;
+	}
+
 	ul {
 		--crate-front-ratio: 0.41;
 		--crate-depth-ratio: 0.37;
-		position: absolute;
+		--covers-ratio: 0.6;
+		--room-for-stack: 3.6rem;
+		--columns: 2;
+		--gap: 1.5rem;
+		--shelf: 1rem;
+		--top: 1rem;
+		--crate: calc((100cqw - (var(--columns) + 1) * var(--gap)) / var(--columns));
+		--row: calc(
+			var(--room-for-stack) + var(--crate) * (var(--covers-ratio) + var(--crate-front-ratio))
+		);
+		--row-gap: calc(var(--shelf) + 1.5rem);
+		--pitch: calc(var(--row) + var(--row-gap));
+		position: relative;
 		isolation: isolate;
-		inset: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-		gap: 1.5rem;
-		align-content: start;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--row-gap) var(--gap);
+		justify-content: center;
 		margin: 0;
-		padding: 1rem 1.5rem 3rem;
-		overflow-y: auto;
+		padding: var(--top) var(--gap) calc(var(--shelf) + 1.5rem);
 		list-style: none;
+	}
+
+	ul::before {
+		content: '';
+		position: absolute;
+		inset: var(--top) 0 0;
+		z-index: -1;
+		background:
+			linear-gradient(
+					transparent var(--row),
+					rgb(255 214 160 / 0.4) var(--row) calc(var(--row) + 2px),
+					rgb(0 0 0 / 0.5) calc(var(--row) + 2px),
+					transparent calc(var(--row) + var(--shelf) * 0.45),
+					rgb(0 0 0 / 0.55) calc(var(--row) + var(--shelf))
+				)
+				0 0 / 100% var(--pitch),
+			var(--walnut);
+		mask: linear-gradient(
+				transparent var(--row),
+				#000 var(--row) calc(var(--row) + var(--shelf)),
+				rgb(0 0 0 / 0.55) calc(var(--row) + var(--shelf)),
+				transparent calc(var(--row) + var(--shelf) + 0.8rem)
+			)
+			0 0 / 100% var(--pitch);
+		transition: opacity 0.4s;
+	}
+
+	:global(body:has(> [data-record-jump])) ul::before {
+		opacity: 0;
+	}
+
+	@container (min-width: 48rem) {
+		ul {
+			--columns: 3;
+		}
+	}
+
+	@container (min-width: 63.5rem) {
+		ul {
+			--columns: 4;
+		}
+	}
+
+	@container (min-width: 79rem) {
+		ul {
+			--columns: 5;
+		}
+	}
+
+	@container (min-width: 94.5rem) {
+		ul {
+			--columns: 6;
+		}
+	}
+
+	@container (min-width: 110rem) {
+		ul {
+			--columns: 7;
+		}
 	}
 
 	a {
 		position: relative;
 		display: block;
-		padding: 3.6rem 0 calc(var(--crate-front-ratio) * 100%);
+		padding: var(--room-for-stack) 0 calc(var(--crate-front-ratio) * 100%);
 		color: var(--color-ice);
 		text-decoration: none;
 	}
 
 	li {
 		position: relative;
+		flex: none;
+		width: var(--crate);
 	}
 
 	.covers {
@@ -106,7 +181,7 @@
 		display: grid;
 		align-items: end;
 		justify-items: center;
-		aspect-ratio: 5 / 3;
+		aspect-ratio: 1 / var(--covers-ratio);
 		min-height: 0;
 	}
 
@@ -167,14 +242,23 @@
 	}
 
 	@media (max-width: 640px) {
-		ul {
-			grid-auto-flow: column;
-			grid-template-columns: none;
-			grid-auto-columns: 82%;
-			align-content: center;
-			padding: 1rem 9% 2rem;
+		.shelves {
 			overflow: auto hidden;
 			scroll-snap-type: x mandatory;
+		}
+
+		ul {
+			--crate: 67.24cqw;
+			flex-wrap: nowrap;
+			align-items: center;
+			justify-content: start;
+			width: max-content;
+			min-height: 100%;
+			padding: 1rem 10.2cqw 2rem;
+		}
+
+		ul::before {
+			display: none;
 		}
 
 		li {

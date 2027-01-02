@@ -683,6 +683,24 @@ test('fits the screen without sideways scrolling', async ({ page }) => {
 test.describe('at every width of the shelf', () => {
 	test.skip(({ viewport }) => viewport!.width < 640, 'the test sets its own window size');
 
+	test('stands at most seven crates in a row and centers a short row', async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.setViewportSize({ width: 2560, height: 1300 });
+		await page.goto('/sweet-tunes');
+		await expect(crateLinks(page).first()).toBeVisible();
+		const places = await crateLinks(page).evaluateAll((crates) =>
+			crates.map((crate) => {
+				const { left, right, top } = crate.getBoundingClientRect();
+				return { left, right, top };
+			})
+		);
+		const [firstRow, lastRow] = [...Map.groupBy(places, ({ top }) => top).values()];
+		expect(firstRow).toHaveLength(7);
+		expect(lastRow.length).toBeLessThan(7);
+		for (const row of [firstRow, lastRow])
+			expect(row[0].left).toBeCloseTo(2560 - row.at(-1)!.right, 0);
+	});
+
 	for (const width of [700, 760, 1000, 1280]) {
 		test(`hides the bottom of each cover behind its crate front at ${width} pixels`, async ({
 			page
