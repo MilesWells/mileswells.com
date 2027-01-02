@@ -24,6 +24,7 @@ export type Copy = {
 	formatDetails: string;
 	label: string;
 	pressingYear: number | null;
+	pressingYearEstimate?: string;
 	note?: string;
 };
 

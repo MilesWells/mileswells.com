@@ -17,6 +17,7 @@ import {
 	FILING_NAMES_OF_PEOPLE,
 	NOTES_BY_RELEASE_ID,
 	ORIGINAL_YEARS_BY_RELEASE_ID,
+	PRESSING_YEAR_ESTIMATES_BY_RELEASE_ID,
 	PRESSING_YEARS_BY_RELEASE_ID,
 	TITLES_BY_ARTIST_AND_DISCOGS_TITLE,
 	TRACK_TITLES_BY_RELEASE_ID_AND_POSITION
@@ -69,6 +70,7 @@ function toCopy(row: ExportRow): Copy {
 		formatDetails: row.Format,
 		label: row.Label.split(',')[0],
 		pressingYear: PRESSING_YEARS_BY_RELEASE_ID[releaseId] ?? (Number(row.Released) || null),
+		pressingYearEstimate: PRESSING_YEAR_ESTIMATES_BY_RELEASE_ID[releaseId],
 		note: NOTES_BY_RELEASE_ID[releaseId]
 	};
 }
@@ -183,6 +185,7 @@ const CURATION_BY_RELEASE_ID: Record<string, Record<number, unknown>> = {
 	note: NOTES_BY_RELEASE_ID,
 	'original year': ORIGINAL_YEARS_BY_RELEASE_ID,
 	'pressing year': PRESSING_YEARS_BY_RELEASE_ID,
+	'pressing year estimate': PRESSING_YEAR_ESTIMATES_BY_RELEASE_ID,
 	'set of track titles': TRACK_TITLES_BY_RELEASE_ID_AND_POSITION
 };
 
