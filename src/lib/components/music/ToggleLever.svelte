@@ -3,7 +3,7 @@
 </script>
 
 <span class="toggle" data-is-on={isOn}>
-	{name}
+	<span class="name">{name}</span>
 
 	<span class="mount" aria-hidden="true">
 		<span class="lever"></span>
@@ -22,6 +22,26 @@
 		justify-items: center;
 		gap: 0.3rem;
 		line-height: 1.25;
+	}
+
+	.name {
+		position: relative;
+	}
+
+	.name::before {
+		content: '';
+		position: absolute;
+		inset: calc(50% - 0.25rem) calc(100% + 0.4rem) auto auto;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--lamp-off);
+		box-shadow: var(--lamp-rim);
+	}
+
+	[data-is-on='true'] .name::before {
+		background: var(--lamp-on);
+		box-shadow: var(--lamp-rim), var(--lamp-glow);
 	}
 
 	.mount {
@@ -63,13 +83,7 @@
 		inset: 0 auto 0 calc(100% + 0.3rem);
 		display: grid;
 		align-content: space-between;
-		font-size: 0.65rem;
 		line-height: 1;
-	}
-
-	[data-is-on='true'] .positions :first-child,
-	[data-is-on='false'] .positions :last-child {
-		-webkit-text-stroke: 0.5px;
 	}
 
 	.toggle:hover .mount {

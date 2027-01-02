@@ -339,7 +339,7 @@
 
 	h2 {
 		margin: 0;
-		font: 700 clamp(1.5rem, 2.5vw, 2.2rem) / 1.1 var(--font-display);
+		font: 400 clamp(1.2rem, 1.9vw, 1.7rem) / 1.3 var(--font-dial-text);
 		text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 		text-wrap: balance;
 	}
