@@ -156,6 +156,15 @@ const matches = (album: Album, { format, hasNote, search }: Address) =>
 	(!hasNote || album.copy.note) &&
 	matchesSearch(album, toSearchable(search));
 
+export type Counts = { albums: number; artists: number };
+
+export function countShown(crates: Crate[]): Counts {
+	const albums = crates.flatMap((crate) => crate.albums);
+	const artists = new Set(albums.map(({ artist }) => artist));
+	artists.delete(VARIOUS);
+	return { albums: albums.length, artists: artists.size };
+}
+
 export function findCrates(albums: Album[], address: Address): Crate[] {
 	return GROUPERS[address.grouping](albums)
 		.map((crate) => ({
