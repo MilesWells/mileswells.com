@@ -54,6 +54,10 @@ _Avoid_: Comment, description
 A named group of records that a visitor flips through. What the crates hold depends on the grouping.
 _Avoid_: Category, bin
 
+**Tab**:
+A divider in an open crate that a visitor jumps to. It stands for a year, for an artist with at least three albums in the crate, or for the other artists who share a letter.
+_Avoid_: Section, index
+
 **Grouping**:
 How the collection is split into crates: by genre, artist, or decade.
 _Avoid_: Sort

@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { albums } from '../src/lib/music/albums.ts';
-import { findCrates, GROUPINGS, parseAddress, START, toPath } from '../src/lib/music/browse.ts';
+import {
+	findCrates,
+	findOpenCrate,
+	GROUPINGS,
+	parseAddress,
+	START,
+	toPath
+} from '../src/lib/music/browse.ts';
 import type { Copy } from '../src/lib/music/collection.ts';
 import { toLabelLines } from '../src/lib/music/note.ts';
 import tracklists from '../src/lib/music/tracklists.json' with { type: 'json' };
@@ -38,6 +45,31 @@ test.describe('crates', () => {
 		const crateNames = crates.map((crate) => crate.name);
 		expect(crateNames.indexOf('Elton John')).toBe(crateNames.indexOf('J') + 1);
 		expect(crates.at(-1)?.name).toBe('Various');
+	});
+
+	test('give an artist with three albums a tab, and the others one tab for each letter', () => {
+		const crates = findCrates(albums, START);
+		const results = findOpenCrate(crates, { ...START, search: 'rock' })!;
+		for (const { albums: albumsInCrate, tabs } of [...crates, results]) {
+			expect(new Set(tabs.map(({ name }) => name)).size).toBe(tabs.length);
+			expect(tabs.reduce((sum, { count }) => sum + count, 0)).toBe(albumsInCrate.length);
+			for (const { name, start, count } of tabs) {
+				const artists = albumsInCrate.slice(start, start + count).map(({ artist }) => artist);
+				if (name === 'Various') continue;
+				if (artists.includes(name)) {
+					expect(new Set(artists)).toEqual(new Set([name]));
+					expect(count).toBeGreaterThanOrEqual(3);
+				} else {
+					expect(name).toMatch(/^([A-Z]|0-9)$/);
+					const largest = Math.max(
+						...Map.groupBy(artists, String)
+							.values()
+							.map((of) => of.length)
+					);
+					expect(largest).toBeLessThan(3);
+				}
+			}
+		}
 	});
 
 	test('keep the copy with a note, then vinyl, then the oldest known pressing', () => {
